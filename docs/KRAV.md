@@ -1,0 +1,91 @@
+# Krav
+
+Varje krav refereras från feature-filerna i `features/`. Ett krav är formulerat som
+orienterarens behov, inte som en teknisk lösning.
+
+## Spegling av data
+
+**KRAV-1.** Systemet hämtar aldrig data från Eventor eller WinSplits när en användare klickar.
+All visning sker ur den lokala spegeln. Skäl: Eventors villkor kräver att data mellanlagras,
+all API-trafik loggas hos dem och klubbnyckeln kan stängas av vid för stora trafikmängder.
+Synk sker som eget jobb, med cursors (`fromModifyDate` respektive `since`) för att bara hämta
+det som ändrats.
+
+**KRAV-2.** Om-synk av samma data skapar inga dubbletter. Ett resultat identifieras av
+(race, klass, person) och skrivs över vid ny hämtning. Skäl: synken kommer köras om varje gång
+någon trycker på knappen, och efter en tävling laddas resultat ofta upp i flera omgångar.
+
+**KRAV-3.** Sträcktider lagras rått som de levereras — kumulativa sekunder från start.
+Sträcktiden för en enskild sträcka härleds vid läsning. Skäl: rådata förblir sanning och kan
+omtolkas när analysalgoritmen ändras, utan ny synk.
+
+**KRAV-4.** Resultat kan komma från tre källor: Eventor, WinSplits och en lokal IOF XML-fil
+(export från MeOS eller OLA). Källan lagras per resultat. Skäl: klubbträningar och KM laddas
+ofta aldrig upp till Eventor eller WinSplits, men är precis de lopp man springer flest av.
+Verifierat exempel: `../meos-receipt/resultat_export.xml`.
+
+## Analys
+
+**KRAV-5.** Tidsförlust per sträcka beräknas enligt WinSplits publicerade algoritm, så att våra
+siffror går att jämföra med det orienterare redan är vana vid:
+prestationsindex per sträcka = medel(25 % snabbaste sträcktiderna) / löparens sträcktid;
+normalprestation = median av löparens prestationsindex; förväntad tid = medel(25 % bästa) /
+normalprestation; bom när avvikelsen överstiger **både** en tröskel i sekunder och en i procent
+(default 20 s och 20 %).
+
+**KRAV-6.** Normalprestationen beräknas som **oviktad** median, medan WinSplits viktar med
+sträcklängd. Skäl: sträcklängder per sträcka finns inte i den data vi kan hämta (endast total
+banlängd). Avvikelsen är medveten, dokumenterad och mäts mot WinSplits eget facit i
+korsvalideringen. Åtgärdas när kontrollkoordinater blir tillgängliga.
+
+**KRAV-7.** I klasser med för litet underlag redovisas ingen bomanalys, i stället för en
+opålitlig sådan. Med få löpare blir "25 % snabbaste" en enda löpare och måttet brus.
+Gräns: minst 2 löpare i jämförelseunderlaget per sträcka.
+
+**KRAV-8.** Löpare med felstämpling eller avbrott ingår inte i underlaget för "25 % snabbaste",
+men analyseras själva på de sträckor där de har giltiga tider. Skäl: en löpare som brutit har
+ofta rimliga tider fram till avbrottet, och de är värda att analysera.
+
+**KRAV-9.** Analysen valideras mot WinSplits egen bomanalys via deras
+`PUT /classes/csv`-endpoint på minst fem verkliga klasser av olika storlek. Skäl: testsviten
+bevisar att koden gör vad vi tror — korsvalideringen prövar om vi trott rätt saker.
+
+## Orienterarens vy
+
+**KRAV-10.** Startsidan visar kommande tävlingar man är anmäld till och de senaste resultaten
+med bomsammanfattning, utan att användaren behöver välja tävling först. Skäl: det är de två
+frågor man har flest gånger per säsong.
+
+**KRAV-11.** Tävlingsvyn visar sträcktidstabellen med samma informationsinnehåll som WinSplits
+(sträcktid, kumulativ tid, placering per sträcka, snabbaste tid markerad, bommar markerade,
+felfri tid) och fungerar på mobilskärm. Trösklarna för bom går att ändra i vyn.
+
+**KRAV-12.** Man kan följa 5–10 konkurrenter eller vänner. Systemet föreslår kandidater ur de
+klasser man själv sprungit, rangordnade efter antal gemensamma starter och tidsnärhet.
+Skäl: man vet oftast vilka man vill jämföra sig med, men inte deras person-id.
+
+**KRAV-13.** Jämförelse mot en följd konkurrent visar både faktiskt resultat och resultat räknat
+på felfri tid. Skäl: "vem är snabbast när ingen bommar" är en annan och ofta mer användbar fråga
+än vem som vann.
+
+**KRAV-14.** Träningsinsikter härleds ur mönster över flera lopp och redovisas alltid med sitt
+belägg (till exempel "7 av 11 bommar låg på sträcka 1–3"). Skäl: ett råd utan underlag går inte
+att värdera, och orienteraren ska kunna avfärda det.
+
+## Integritet
+
+**KRAV-15.** Speglad data innehåller personuppgifter om andra än användaren och lämnar aldrig
+maskinen i v1. `data/` är gitignorerad och testfixturer avidentifieras innan de checkas in.
+
+---
+
+## Verifierat i M0-spiken (2026-08-21)
+
+- API-nyckeln tillhör **Stenungsunds OK (organisation 361)** — inte Uddevalla OK.
+- `GET /results/person` fungerar för **personer i vilken klubb som helst**, med sträcktider.
+  Verifierat: Uddevalla OK och IK Stern gav 18, 14 och 24 resultatlistor med splits.
+  Planens största risk är därmed avförd — Eventor kan vara primärkälla för resultat.
+- `GET /entries` kräver **både** `fromEventDate` och `toEventDate`, annars 400 Bad Request.
+  Samtliga `include*`-flaggor fungerar när båda datumen finns med.
+- WinSplits öppna API svarar utan nyckel; `eventor:`-referenser finns i svaren och ger
+  mappningen mellan systemens tävlings-id:n.

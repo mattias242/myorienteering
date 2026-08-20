@@ -1,0 +1,9 @@
+# Hemligheter — Eventor-nyckeln är en värdehandling
+.env
+
+# Speglad data innehåller personuppgifter och ska aldrig till ett repo
+data/
+
+node_modules/
+.DS_Store
+*.log
