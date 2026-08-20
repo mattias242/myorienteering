@@ -79,6 +79,31 @@ maskinen i v1. `data/` är gitignorerad och testfixturer avidentifieras innan de
 
 ---
 
+## Korsvalidering mot WinSplits (KRAV-9), mätt 2026-08-21
+
+Underlag: SAIS-trampen medel 2026, 14 klasser, 134 löpare med ren stämplingsdata.
+
+| Mått | Resultat |
+|---|---|
+| Exakt enighet (samma antal bommar, tidsförlust inom 15 s) | **63 %** |
+| Tidsförlust inom 60 s från WinSplits | **84 %** |
+| Systematisk avvikelse | **−20 s** (vi hittar något mindre bommad tid) |
+
+Parametersvep bekräftar den dokumenterade algoritmen: median ger 63 % mot
+medelvärdets 46 %, och 25 %-underlaget är nära optimum (0,20 → 66 %, 0,30 → 54 %).
+Skillnaden mellan 0,20 och 0,25 ligger inom bruset för en enskild tävling, så
+den dokumenterade fjärdedelen behålls i stället för att anpassas till ett stickprov.
+
+Den systematiska avvikelsen på −20 s är förenlig med KRAV-6: vår normalprestation
+är oviktad. Avvikelserna är nästan alltid att vi hittar **en** bom färre, vilket är
+väntat vid en tröskel — sträckor som ligger precis på gränsen tippar åt olika håll.
+Att i stället räkna om normalprestationen utan bomsträckorna prövades och gjorde
+det sämre (snittavvikelsen slog över till +43 s).
+
+**Datakvaliteten i skarpa resultat är sämre än väntat:** 86 av 155 löpare på
+SAIS-trampen hade stämplingar ur ordning, alltså kontrollenheter med felställd
+klocka. WinSplits avstår från bomanalys för sådana löpare, och det gör vi också.
+
 ## Verifierat i M0-spiken (2026-08-21)
 
 - API-nyckeln tillhör **Stenungsunds OK (organisation 361)** — inte Uddevalla OK.
