@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ResultListList xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <ResultList>
+    <Event>
+      <EventId>53946</EventId>
+      <Name>SAIS-trampen, medel</Name>
+      <EventClassificationId>2</EventClassificationId>
+      <StartDate><Date>2026-03-22</Date><Clock>11:00:00</Clock></StartDate>
+      <FinishDate><Date>2026-03-22</Date><Clock>11:00:00</Clock></FinishDate>
+      <Organiser>
+        <Organisation><OrganisationId>371</OrganisationId><Name>Stångenäs AIS</Name></Organisation>
+      </Organiser>
+      <EventRace>
+        <EventRaceId>55773</EventRaceId>
+        <EventId>53946</EventId>
+        <Name></Name>
+        <RaceDate><Date>2026-03-22</Date><Clock>11:00:00</Clock></RaceDate>
+      </EventRace>
+      <ModifyDate><Date>2026-03-22</Date><Clock>13:38:55</Clock></ModifyDate>
+    </Event>
+    <ClassResult numberOfEntries="3" numberOfStarts="3">
+      <EventClass sequence="1170" sex="B">
+        <EventClassId>661116</EventClassId>
+        <Name>Blå 3,0</Name>
+        <ClassShortName>Blå 3,0</ClassShortName>
+        <ClassRaceInfo noOfEntries="3" noOfStarts="3">
+          <EventRaceId>55773</EventRaceId>
+        </ClassRaceInfo>
+      </EventClass>
+      <PersonResult>
+        <Person sex="M">
+          <PersonName><Family>Testsson</Family><Given sequence="1">Mattias</Given></PersonName>
+          <PersonId>121051</PersonId>
+        </Person>
+        <Organisation><OrganisationId>361</OrganisationId><Name>Stenungsunds OK</Name></Organisation>
+        <Result>
+          <ResultId>21686582</ResultId>
+          <CCardId>2075419</CCardId>
+          <StartTime><Date>2026-03-22</Date><Clock>10:59:11</Clock></StartTime>
+          <FinishTime><Date>2026-03-22</Date><Clock>11:28:34</Clock></FinishTime>
+          <Time>29:23</Time>
+          <TimeDiff>5:10</TimeDiff>
+          <ResultPosition>3</ResultPosition>
+          <CompetitorStatus value="OK" />
+          <SplitTime sequence="1"><ControlCode>71</ControlCode><Time>0:58</Time></SplitTime>
+          <SplitTime sequence="2"><ControlCode>103</ControlCode><Time>3:32</Time></SplitTime>
+          <SplitTime sequence="3"><ControlCode>101</ControlCode><Time>5:38</Time></SplitTime>
+        </Result>
+      </PersonResult>
+      <PersonResult>
+        <Person sex="M">
+          <PersonName><Family>Snabbsson</Family><Given sequence="1">Erik</Given></PersonName>
+          <PersonId>200001</PersonId>
+        </Person>
+        <Organisation><OrganisationId>415</OrganisationId><Name>Uddevalla OK</Name></Organisation>
+        <Result>
+          <ResultId>21686583</ResultId>
+          <StartTime><Date>2026-03-22</Date><Clock>10:55:00</Clock></StartTime>
+          <FinishTime><Date>2026-03-22</Date><Clock>11:19:13</Clock></FinishTime>
+          <Time>24:13</Time>
+          <TimeDiff>0</TimeDiff>
+          <ResultPosition>1</ResultPosition>
+          <CompetitorStatus value="OK" />
+          <SplitTime sequence="1"><ControlCode>71</ControlCode><Time>0:50</Time></SplitTime>
+          <SplitTime sequence="2"><ControlCode>103</ControlCode><Time>3:00</Time></SplitTime>
+          <SplitTime sequence="3"><ControlCode>101</ControlCode><Time>4:55</Time></SplitTime>
+        </Result>
+      </PersonResult>
+      <PersonResult>
+        <Person sex="K">
+          <PersonName><Family>Bomsson</Family><Given sequence="1">Karin</Given></PersonName>
+          <PersonId>200002</PersonId>
+        </Person>
+        <Organisation><OrganisationId>362</OrganisationId><Name>IK Stern</Name></Organisation>
+        <Result>
+          <ResultId>21686584</ResultId>
+          <StartTime><Date>2026-03-22</Date><Clock>11:02:00</Clock></StartTime>
+          <Time>31:00</Time>
+          <CompetitorStatus value="MisPunch" />
+          <SplitTime sequence="1"><ControlCode>71</ControlCode><Time>1:05</Time></SplitTime>
+          <SplitTime sequence="2" status="Missing"><ControlCode>103</ControlCode></SplitTime>
+          <SplitTime sequence="3"><ControlCode>101</ControlCode><Time>6:10</Time></SplitTime>
+        </Result>
+      </PersonResult>
+    </ClassResult>
+  </ResultList>
+  <ResultList>
+    <Event>
+      <EventId>53947</EventId>
+      <Name>Vårträffen</Name>
+      <StartDate><Date>2026-04-12</Date><Clock>10:00:00</Clock></StartDate>
+      <Organiser>
+        <Organisation><OrganisationId>361</OrganisationId><Name>Stenungsunds OK</Name></Organisation>
+      </Organiser>
+      <EventRace>
+        <EventRaceId>55780</EventRaceId>
+        <EventId>53947</EventId>
+        <RaceDate><Date>2026-04-12</Date><Clock>10:00:00</Clock></RaceDate>
+      </EventRace>
+    </Event>
+    <ClassResult numberOfEntries="1" numberOfStarts="1">
+      <EventClass>
+        <EventClassId>661200</EventClassId>
+        <Name>H45</Name>
+        <ClassRaceInfo><EventRaceId>55780</EventRaceId></ClassRaceInfo>
+      </EventClass>
+      <PersonResult>
+        <Person sex="M">
+          <PersonName><Family>Testsson</Family><Given sequence="1">Mattias</Given></PersonName>
+          <PersonId>121051</PersonId>
+        </Person>
+        <Organisation><OrganisationId>361</OrganisationId><Name>Stenungsunds OK</Name></Organisation>
+        <Result>
+          <ResultId>21690000</ResultId>
+          <StartTime><Date>2026-04-12</Date><Clock>10:15:00</Clock></StartTime>
+          <FinishTime><Date>2026-04-12</Date><Clock>10:52:30</Clock></FinishTime>
+          <Time>37:30</Time>
+          <ResultPosition>1</ResultPosition>
+          <CompetitorStatus value="OK" />
+          <SplitTime sequence="1"><ControlCode>31</ControlCode><Time>2:10</Time></SplitTime>
+          <SplitTime sequence="2"><ControlCode>32</ControlCode><Time>8:45</Time></SplitTime>
+        </Result>
+      </PersonResult>
+    </ClassResult>
+  </ResultList>
+</ResultListList>
