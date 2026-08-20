@@ -1,0 +1,133 @@
+// Betar av klubbens medlemmar en i taget och gör dem till profiler om de har
+// sprungit de senaste fem åren (KRAV-1: en medlem per körning håller nere trafiken).
+//
+//   node tools/lagg-till-medlem.mjs --namn "Willy Fjällborg"
+//   node tools/lagg-till-medlem.mjs --id 116666
+//   node tools/lagg-till-medlem.mjs             # nästa obehandlade medlem
+//   node tools/lagg-till-medlem.mjs --tills-aktiv   # kör tills en aktiv medlem lagts till
+//   node tools/lagg-till-medlem.mjs --status    # hur långt vi kommit
+//
+// Medlemmar utan lopp kostar ett enda anrop och innebär inget beslut, så --tills-aktiv
+// betar av dem direkt och stannar när den hittat någon som faktiskt sprungit.
+import 'dotenv/config';
+import { öppnaDb } from '../lib/db.js';
+import { skapaEventor } from '../lib/eventor.js';
+import { synkaProfil } from '../lib/synk.js';
+
+const ORG = Number(process.env.EVENTOR_ORGANISATION ?? 361);
+const ÅR_BAKÅT = 5;
+
+const argv = process.argv.slice(2);
+const flagga = (namn) => {
+  const i = argv.indexOf(`--${namn}`);
+  return i >= 0 ? argv[i + 1] : null;
+};
+const finns = (namn) => argv.includes(`--${namn}`);
+
+const db = öppnaDb(`${process.env.DATA_DIR ?? './data'}/myorienteering.db`);
+const eventor = skapaEventor({ nyckel: process.env.EVENTOR_API_KEY, db });
+
+const idag = new Date().toISOString().slice(0, 10);
+const från = `${new Date().getFullYear() - ÅR_BAKÅT}-${idag.slice(5)}`;
+
+/** Medlemslistan hämtas som mest en gång per dygn och lagras lokalt. */
+async function medlemmar() {
+  const senast = db.synkCursor('eventor', 'medlemslista');
+  const lokala = db.rå
+    .prepare('SELECT id, namn FROM person WHERE organisation_id = ? ORDER BY namn')
+    .all(ORG);
+
+  if (senast === idag && lokala.length > 0) return lokala;
+
+  const färska = await eventor.medlemmar(ORG);
+  const skriv = db.rå.prepare(
+    'INSERT INTO person (id, namn, organisation_id) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET namn = excluded.namn, organisation_id = excluded.organisation_id',
+  );
+  db.rå.exec('BEGIN');
+  for (const m of färska) skriv.run(m.id, m.namn, ORG);
+  db.rå.exec('COMMIT');
+  db.sättSynkCursor('eventor', 'medlemslista', idag);
+
+  return db.rå.prepare('SELECT id, namn FROM person WHERE organisation_id = ? ORDER BY namn').all(ORG);
+}
+
+const behandlad = (id) => db.synkCursor('medlem', String(id));
+const markera = (id, utfall) => db.sättSynkCursor('medlem', String(id), utfall);
+
+/** Gör en medlem till profil om hen har resultat inom fönstret. */
+async function behandla(medlem) {
+  process.stdout.write(`${medlem.namn} (${medlem.id}): `);
+
+  let lopp;
+  try {
+    lopp = await eventor.resultatFörPerson(medlem.id, från, idag);
+  } catch (fel) {
+    console.log(`kunde inte hämta — ${fel.message}`);
+    return { utfall: 'fel' };
+  }
+
+  // Bara lopp som faktiskt genomförts räknas som aktivitet; en anmälan utan start gör det inte.
+  const genomförda = lopp.filter((l) =>
+    l.klasser.some((k) => k.resultat.some((r) => r.person.id === medlem.id && r.tidSek)),
+  );
+
+  if (genomförda.length === 0) {
+    markera(medlem.id, 'inaktiv');
+    console.log(`inga lopp sedan ${från} — hoppas över`);
+    return { utfall: 'inaktiv' };
+  }
+
+  db.sparaProfil(medlem.id, medlem.namn);
+  const utfall = await synkaProfil(db, eventor, medlem.id, { från, till: idag });
+  markera(medlem.id, 'aktiv');
+  console.log(
+    `${genomförda.length} lopp sedan ${från} → profil tillagd ` +
+      `(${utfall.event} tävlingar hämtade, ${utfall.hoppade} redan speglade)`,
+  );
+  return { utfall: 'aktiv', lopp: genomförda.length };
+}
+
+const lista = await medlemmar();
+
+if (finns('status')) {
+  const klara = lista.filter((m) => behandlad(m.id));
+  const aktiva = lista.filter((m) => behandlad(m.id) === 'aktiv');
+  console.log(`${klara.length} av ${lista.length} medlemmar genomgångna.`);
+  console.log(`${aktiva.length} aktiva profiler, ${klara.length - aktiva.length} utan lopp sedan ${från}.`);
+  const kvar = lista.filter((m) => !behandlad(m.id));
+  console.log(kvar.length ? `Nästa: ${kvar[0].namn}` : 'Alla medlemmar genomgångna.');
+  db.stäng();
+  process.exit(0);
+}
+
+let mål;
+if (flagga('id')) {
+  mål = lista.find((m) => m.id === Number(flagga('id')));
+} else if (flagga('namn')) {
+  const sökt = flagga('namn').toLowerCase();
+  mål = lista.find((m) => m.namn.toLowerCase() === sökt) ?? lista.find((m) => m.namn.toLowerCase().includes(sökt));
+} else {
+  mål = lista.find((m) => !behandlad(m.id));
+}
+
+if (!mål) {
+  console.log('Ingen medlem att behandla — alla är genomgångna.');
+  db.stäng();
+  process.exit(0);
+}
+
+if (finns('tills-aktiv') && !flagga('id') && !flagga('namn')) {
+  // Beta av dem utan lopp och stanna vid den första som faktiskt sprungit.
+  let nästa = mål;
+  while (nästa) {
+    const { utfall } = await behandla(nästa);
+    if (utfall === 'aktiv') break;
+    nästa = lista.find((m) => !behandlad(m.id));
+  }
+} else {
+  await behandla(mål);
+}
+
+const kvar = lista.filter((m) => !behandlad(m.id)).length;
+console.log(`Kvar: ${kvar} av ${lista.length} medlemmar. Spegeln har ${db.antalResultat()} resultat.`);
+db.stäng();
