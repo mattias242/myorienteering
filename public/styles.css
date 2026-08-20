@@ -1,0 +1,180 @@
+/* Mobil först. Ingen build, inga externa typsnitt — sidan ska funka i skogen på 3G. */
+:root {
+  --bakgrund: #f7f7f5;
+  --kort: #ffffff;
+  --text: #1a1a18;
+  --svag: #6b6b66;
+  --ram: #e2e2dd;
+  --accent: #1f6f4a;
+  --accent-svag: #e8f2ec;
+  --bäst: #fff6b8;
+  --bom: #ffd9d9;
+  --bom-stark: #c62828;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bakgrund: #16171a;
+    --kort: #1f2124;
+    --text: #ececea;
+    --svag: #9a9a94;
+    --ram: #2e3136;
+    --accent: #5fbf8f;
+    --accent-svag: #1d3329;
+    --bäst: #4a4320;
+    --bom: #4a2424;
+    --bom-stark: #ff8a80;
+  }
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--bakgrund);
+  color: var(--text);
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-text-size-adjust: 100%;
+}
+
+header {
+  background: var(--kort);
+  border-bottom: 1px solid var(--ram);
+  padding: 0.75rem 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+header h1 {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+nav {
+  display: flex;
+  gap: 0.25rem;
+  margin-top: 0.5rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+nav::-webkit-scrollbar { display: none; }
+
+nav a {
+  color: var(--svag);
+  text-decoration: none;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+nav a.aktiv { background: var(--accent-svag); color: var(--accent); font-weight: 600; }
+
+main { padding: 1rem; max-width: 60rem; margin: 0 auto; }
+
+.kort {
+  background: var(--kort);
+  border: 1px solid var(--ram);
+  border-radius: 10px;
+  padding: 0.9rem;
+  margin-bottom: 0.85rem;
+}
+
+.kort h2 {
+  margin: 0 0 0.6rem;
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--svag);
+  font-weight: 600;
+}
+
+.rad {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0.75rem;
+  padding: 0.55rem 0;
+  border-bottom: 1px solid var(--ram);
+}
+.rad:last-child { border-bottom: none; }
+.rad a { color: inherit; text-decoration: none; }
+.rad .titel { font-weight: 500; }
+.rad .under { font-size: 0.8rem; color: var(--svag); }
+.rad .höger { text-align: right; white-space: nowrap; }
+
+.siffra { font-variant-numeric: tabular-nums; }
+.svag { color: var(--svag); }
+.bomtext { color: var(--bom-stark); font-weight: 600; }
+
+.nyckeltal {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(6.5rem, 1fr));
+  gap: 0.6rem;
+}
+.nyckeltal div { background: var(--bakgrund); border-radius: 8px; padding: 0.6rem; }
+.nyckeltal .etikett { font-size: 0.72rem; color: var(--svag); text-transform: uppercase; letter-spacing: 0.04em; }
+.nyckeltal .värde { font-size: 1.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* Sträcktidstabellen: bred, med fryst namnkolumn så man kan svepa i sidled på mobil. */
+.tabellhölje { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+
+table.strackor {
+  border-collapse: collapse;
+  font-size: 0.82rem;
+  font-variant-numeric: tabular-nums;
+  min-width: 100%;
+}
+table.strackor th, table.strackor td {
+  padding: 0.35rem 0.5rem;
+  text-align: right;
+  border-bottom: 1px solid var(--ram);
+  white-space: nowrap;
+}
+table.strackor th { font-weight: 600; color: var(--svag); font-size: 0.72rem; }
+table.strackor .namn {
+  position: sticky;
+  left: 0;
+  background: var(--kort);
+  text-align: left;
+  z-index: 2;
+  border-right: 1px solid var(--ram);
+  max-width: 11rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+table.strackor thead .namn { z-index: 3; }
+table.strackor td.bast { background: var(--bäst); font-weight: 600; }
+table.strackor td.bom { background: var(--bom); }
+table.strackor tr.profil .namn { color: var(--accent); font-weight: 700; }
+table.strackor tr.foljd .namn { font-weight: 600; }
+table.strackor .plac { font-size: 0.7rem; color: var(--svag); }
+
+label { font-size: 0.85rem; color: var(--svag); }
+select, input[type=number], button {
+  font: inherit;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--ram);
+  border-radius: 7px;
+  background: var(--kort);
+  color: var(--text);
+}
+button { cursor: pointer; }
+button.primar { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
+button.liten { padding: 0.25rem 0.55rem; font-size: 0.8rem; }
+
+.verktyg { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+.verktyg input[type=number] { width: 4.5rem; }
+
+.insikt { border-left: 3px solid var(--accent); padding: 0.5rem 0 0.5rem 0.75rem; margin-bottom: 0.75rem; }
+.insikt .rubrik { font-weight: 600; }
+.insikt .belagg { font-size: 0.8rem; color: var(--svag); font-style: italic; }
+.insikt .rad-rad { font-size: 0.9rem; margin-top: 0.25rem; }
+
+.trend { display: block; width: 100%; height: 130px; }
+
+.tom { color: var(--svag); font-size: 0.9rem; padding: 0.5rem 0; }
+.fel { color: var(--bom-stark); font-size: 0.9rem; }
+.marke { font-size: 0.7rem; background: var(--accent-svag); color: var(--accent); padding: 0.1rem 0.4rem; border-radius: 999px; }

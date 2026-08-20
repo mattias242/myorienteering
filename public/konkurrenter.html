@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Konkurrenter — MyOrienteering</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main>
+  <div class="kort">
+    <h2>Du följer</h2>
+    <div id="foljda"><p class="tom">Laddar…</p></div>
+  </div>
+
+  <div class="kort">
+    <h2>Förslag ur dina klasser</h2>
+    <p class="svag" style="margin:0 0 0.5rem;font-size:0.8rem">
+      Rangordnade efter hur ofta ni mötts och hur nära i tid ni ligger.
+    </p>
+    <div id="forslag"><p class="tom">Laddar…</p></div>
+  </div>
+
+  <div class="kort" id="h2h-kort" hidden>
+    <h2 id="h2h-rubrik">Jämförelse</h2>
+    <div id="h2h"></div>
+  </div>
+</main>
+<script type="module" src="konkurrenter.js"></script>
+</body>
+</html>

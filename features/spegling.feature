@@ -12,7 +12,7 @@ Egenskap: Spegling av mina resultat
     Givet att Eventor svarar med fixturen "resultat-person.xml"
     När jag synkar resultat för "Mattias"
     Så finns 2 resultat lagrade för "Mattias"
-    Och resultatet från "SAIS-trampen, medel" har 15 sträcktider
+    Och resultatet från "SAIS-trampen, medel" har 3 sträcktider
     Och sträcktiderna är lagrade som kumulativa sekunder
 
   Scenario: Om-synk skapar inga dubbletter

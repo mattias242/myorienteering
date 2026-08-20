@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MyOrienteering</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<main>
+  <div class="kort">
+    <h2>Profil</h2>
+    <div class="verktyg">
+      <select id="profilval"></select>
+      <button id="synka" class="liten">Synka från Eventor</button>
+      <span id="synkbesked" class="svag"></span>
+    </div>
+  </div>
+
+  <div class="kort">
+    <h2>Kommande tävlingar du är anmäld till</h2>
+    <div id="kommande"><p class="tom">Laddar…</p></div>
+  </div>
+
+  <div class="kort">
+    <h2>Senaste lopp</h2>
+    <div id="senaste"><p class="tom">Laddar…</p></div>
+  </div>
+</main>
+<script type="module" src="hem.js"></script>
+</body>
+</html>

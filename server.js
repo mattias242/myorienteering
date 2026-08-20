@@ -1,0 +1,173 @@
+// JSON-API och statiska filer. createApp lyssnar inte själv — det gör index.js,
+// och testerna startar den på port 0. Samma mönster som meos-receipt.
+import express from 'express';
+import { fileURLToPath } from 'node:url';
+import { analyseraKlass } from './lib/analys.js';
+import { föreslåKonkurrenter, headToHead, trend, insikter } from './lib/konkurrenter.js';
+import { synkaProfil, synkaAnmälningar } from './lib/synk.js';
+
+const PUBLIC = fileURLToPath(new URL('./public/', import.meta.url));
+
+export function createApp({ db, eventor = null, organisationId = null, nu = () => new Date() }) {
+  const app = express();
+  app.use(express.json());
+  app.use(express.static(PUBLIC));
+
+  const idag = () => nu().toISOString().slice(0, 10);
+  const klassResultatFör = (raceId, klassId) => db.klassResultat(raceId, klassId);
+
+  /** Profilens lopp i den form konkurrentlogiken vill ha dem. */
+  const minaLopp = (personId) =>
+    db.resultatFörPerson(personId).map((r) => ({ ...r, personId }));
+
+  const svara = (res, arbete) => {
+    try {
+      res.json(arbete());
+    } catch (fel) {
+      res.status(500).json({ fel: fel.message });
+    }
+  };
+
+  app.get('/api/health', (req, res) => res.json({ ok: true, resultat: db.antalResultat() }));
+
+  app.get('/api/profiler', (req, res) => svara(res, () => db.profiler()));
+
+  app.post('/api/profiler', (req, res) => {
+    const { personId, namn } = req.body ?? {};
+    if (!personId || !namn) return res.status(400).json({ fel: 'personId och namn krävs' });
+    db.sparaProfil(Number(personId), String(namn));
+    res.json({ ok: true });
+  });
+
+  app.get('/api/dashboard', (req, res) =>
+    svara(res, () => {
+      const personId = Number(req.query.profil);
+      if (!personId) return { fel: 'profil krävs' };
+
+      const lopp = db.resultatFörPerson(personId);
+      const senaste = lopp.slice(0, 8).map((l) => {
+        const klass = klassResultatFör(l.raceId, l.klassId);
+        const analys = analyseraKlass(klass);
+        const jag = analys.löpare.find((x) => x.personId === personId);
+        return {
+          ...l,
+          antalIKlassen: klass.length,
+          tillräckligtUnderlag: analys.tillräckligtUnderlag,
+          antalBommar: jag?.antalBommar ?? null,
+          tidsförlustSek: jag?.tidsförlustSek ?? null,
+          felfriTidSek: jag?.felfriTidSek ?? null,
+        };
+      });
+
+      return {
+        profil: db.profiler().find((p) => p.personId === personId) ?? { personId, namn: `Person ${personId}` },
+        kommande: db.kommandeAnmälningar(personId, idag()),
+        senaste,
+        antalResultat: lopp.length,
+        följda: db.följda(personId).length,
+      };
+    }),
+  );
+
+  app.get('/api/tavling/:raceId/klass/:klassId/analys', (req, res) =>
+    svara(res, () => {
+      const raceId = Number(req.params.raceId);
+      const klassId = Number(req.params.klassId);
+      const tröskelSek = Number(req.query.troskelSek ?? 20);
+      const tröskelProcent = Number(req.query.troskelProcent ?? 20);
+
+      const klass = klassResultatFör(raceId, klassId);
+      const analys = analyseraKlass(klass, { tröskelSek, tröskelProcent });
+      const meta = db
+        .rå.prepare(
+          `SELECT e.namn AS eventNamn, ra.datum, k.namn AS klassNamn
+           FROM race ra JOIN event e ON e.id = ra.event_id
+           JOIN klass k ON k.event_id = e.id AND k.id = ?
+           WHERE ra.id = ?`,
+        )
+        .get(klassId, raceId) ?? {};
+
+      const profiler = db.profiler().map((p) => p.personId);
+      const följda = new Set(profiler.flatMap((p) => db.följda(p).map((f) => f.personId)));
+
+      return {
+        ...meta,
+        raceId,
+        klassId,
+        ...analys,
+        löpare: analys.löpare.map((l) => ({
+          ...l,
+          ärProfil: profiler.includes(l.personId),
+          ärFöljd: följda.has(l.personId),
+        })),
+      };
+    }),
+  );
+
+  app.get('/api/person/:id/trend', (req, res) =>
+    svara(res, () => {
+      const personId = Number(req.params.id);
+      return {
+        personId,
+        trend: trend(minaLopp(personId), klassResultatFör, personId),
+        insikter: insikter(minaLopp(personId), klassResultatFör, personId),
+      };
+    }),
+  );
+
+  app.get('/api/person/:id/headtohead/:motId', (req, res) =>
+    svara(res, () =>
+      headToHead(minaLopp(Number(req.params.id)), klassResultatFör, Number(req.params.id), Number(req.params.motId)),
+    ),
+  );
+
+  app.get('/api/foljer', (req, res) =>
+    svara(res, () => {
+      const personId = Number(req.query.profil);
+      return {
+        följda: db.följda(personId),
+        förslag: föreslåKonkurrenter(minaLopp(personId), klassResultatFör, { nu: nu() }).filter(
+          (f) => !db.följda(personId).some((d) => d.personId === f.personId),
+        ),
+      };
+    }),
+  );
+
+  app.post('/api/foljer', (req, res) => {
+    const { profil, personId, källa } = req.body ?? {};
+    if (!profil || !personId) return res.status(400).json({ fel: 'profil och personId krävs' });
+    db.följ(Number(profil), Number(personId), källa ?? 'manuell');
+    res.json({ ok: true });
+  });
+
+  app.delete('/api/foljer', (req, res) => {
+    const { profil, personId } = req.body ?? {};
+    if (!profil || !personId) return res.status(400).json({ fel: 'profil och personId krävs' });
+    db.avfölj(Number(profil), Number(personId));
+    res.json({ ok: true });
+  });
+
+  app.get('/api/synkstatus', (req, res) =>
+    svara(res, () => ({ status: db.synkStatus(), senasteAnrop: db.apiLogg(10) })),
+  );
+
+  app.post('/api/synk', async (req, res) => {
+    if (!eventor) return res.status(503).json({ fel: 'Eventor-klient saknas — sätt EVENTOR_API_KEY' });
+    try {
+      const profiler = db.profiler();
+      const utfall = [];
+      for (const p of profiler) {
+        utfall.push({ namn: p.namn, ...(await synkaProfil(db, eventor, p.personId, { nu: nu() })) });
+      }
+      let anmälningar = null;
+      if (organisationId) {
+        anmälningar = await synkaAnmälningar(db, eventor, organisationId, { nu: nu() });
+      }
+      res.json({ ok: true, profiler: utfall, anmälningar });
+    } catch (fel) {
+      res.status(502).json({ fel: fel.message });
+    }
+  });
+
+  return app;
+}
