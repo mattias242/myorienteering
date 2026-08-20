@@ -116,7 +116,26 @@ if (!mål) {
   process.exit(0);
 }
 
-if (finns('tills-aktiv') && !flagga('id') && !flagga('namn')) {
+if (finns('alla') && !flagga('id') && !flagga('namn')) {
+  // Hela listan i ett svep. Varje medlem behandlas och rapporteras för sig.
+  let nästa = mål;
+  let aktiva = 0;
+  let inaktiva = 0;
+  let fel = 0;
+  while (nästa) {
+    const { utfall } = await behandla(nästa);
+    if (utfall === 'aktiv') aktiva += 1;
+    else if (utfall === 'inaktiv') inaktiva += 1;
+    else {
+      fel += 1;
+      // Markeras som 'fel' för att genomgången ska komma vidare. De tas inte om
+      // automatiskt — kör om dem med --id när orsaken är utredd.
+      markera(nästa.id, 'fel');
+    }
+    nästa = lista.find((m) => !behandlad(m.id));
+  }
+  console.log(`\nGenomgången klar: ${aktiva} aktiva, ${inaktiva} utan lopp, ${fel} fel.`);
+} else if (finns('tills-aktiv') && !flagga('id') && !flagga('namn')) {
   // Beta av dem utan lopp och stanna vid den första som faktiskt sprungit.
   let nästa = mål;
   while (nästa) {
