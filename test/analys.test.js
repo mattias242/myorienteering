@@ -50,6 +50,65 @@ test('sträcktid saknas när stämplingen saknas', () => {
   assert.equal(s[2].tidSek, null, 'inte heller sträckan därifrån');
 });
 
+test('stämpling ur ordning förgiftar inte de omgivande sträckorna', () => {
+  // Skarp data innehåller stämplingar vars tid motsäger banans ordning — oftast en
+  // kontrollenhet med felställd klocka. Verifierat i H14 på SAIS-trampen 2026, där en
+  // löpare hade kontroll 82 på 2:01 efter kontroll 100 på 32:51.
+  const r = {
+    person: { id: 1, namn: 'A' },
+    tidSek: 2012,
+    godkänd: true,
+    splits: [
+      { ordning: 1, kontrollkod: 100, kumulativSek: 600 },
+      { ordning: 2, kontrollkod: 101, kumulativSek: 1200 },
+      { ordning: 3, kontrollkod: 82, kumulativSek: 121 }, // felställd klocka
+      { ordning: 4, kontrollkod: 102, kumulativSek: 1800 },
+    ],
+  };
+  const s = sträcktider(r);
+  assert.equal(s[0].tidSek, 600);
+  assert.equal(s[1].tidSek, 600);
+  assert.equal(s[2].tidSek, null, 'den motsägande stämplingen går inte att mäta');
+  assert.equal(s[3].tidSek, null, 'inte heller sträckan därifrån — den spänner över två sträckor');
+  assert.equal(s.at(-1).tidSek, 212, 'men målsträckan mäts igen, och blir inte 31 minuter lång');
+});
+
+test('sträckor jämförs via kontrollkodspar, inte via ordningstal', () => {
+  // En löpare med en extrastämpling får sina följande sträckor förskjutna ett steg.
+  // Jämförs de på ordningstal ställs fel sträcka mot fel referens, och löparen
+  // ser ut att ha bommat allt efter extrastämplingen.
+  const bana = [
+    { ordning: 1, kontrollkod: 31, kumulativSek: 100 },
+    { ordning: 2, kontrollkod: 32, kumulativSek: 300 },
+    { ordning: 3, kontrollkod: 33, kumulativSek: 450 },
+  ];
+  const normal = (id) => ({
+    person: { id, namn: `L${id}` },
+    tidSek: 600,
+    godkänd: true,
+    splits: bana.map((s) => ({ ...s })),
+  });
+  const klass = [1, 2, 3, 4, 5, 6, 7].map(normal);
+  // Löpare 8 stämplar en gång extra på kontroll 99 mellan 31 och 32, men springer lika fort.
+  klass.push({
+    person: { id: 8, namn: 'Extra' },
+    tidSek: 600,
+    godkänd: true,
+    splits: [
+      { ordning: 1, kontrollkod: 31, kumulativSek: 100 },
+      { ordning: 2, kontrollkod: 99, kumulativSek: 200 },
+      { ordning: 3, kontrollkod: 32, kumulativSek: 300 },
+      { ordning: 4, kontrollkod: 33, kumulativSek: 450 },
+    ],
+  });
+
+  const analys = analyseraKlass(klass);
+  const extra = analys.löpare.find((l) => l.personId === 8);
+  const slutsträcka = extra.sträckor.find((s) => s.frånKod === 33);
+  assert.equal(slutsträcka.ärBom, false, 'sträckan 33→mål är identisk med de andras och är ingen bom');
+  assert.equal(extra.antalBommar, 0, 'en extrastämpling ska inte göra hela resten till bommar');
+});
+
 test('en tydlig bom pekas ut och tidsförlusten mäts', () => {
   const klass = jämnKlass();
   klass[0] = löpare(1, 'Mattias', [100, 200, 150 + 95, 300, 250]);
