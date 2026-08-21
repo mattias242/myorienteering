@@ -54,6 +54,25 @@ async function medlemmar() {
 const behandlad = (id) => db.synkCursor('medlem', String(id));
 const markera = (id, utfall) => db.sättSynkCursor('medlem', String(id), utfall);
 
+/**
+ * Nästa obehandlade medlem, läst direkt ur spegeln.
+ * Frågan måste ställas om varje varv: att spegla en tävling avslöjar ofta
+ * klubbkamrater som inte stod på medlemslistan när genomgången började, och
+ * en ögonblicksbild från start missar dem.
+ */
+const nästaObehandlad = () =>
+  db.rå
+    .prepare(
+      `SELECT p.id, p.namn FROM person p
+       WHERE p.organisation_id = ?
+         AND NOT EXISTS (
+           SELECT 1 FROM synk_status s
+           WHERE s.källa = 'medlem' AND s.nyckel = CAST(p.id AS TEXT)
+         )
+       ORDER BY p.namn LIMIT 1`,
+    )
+    .get(ORG) ?? null;
+
 /** Gör en medlem till profil om hen har resultat inom fönstret. */
 async function behandla(medlem) {
   process.stdout.write(`${medlem.namn} (${medlem.id}): `);
@@ -90,12 +109,17 @@ async function behandla(medlem) {
 const lista = await medlemmar();
 
 if (finns('status')) {
-  const klara = lista.filter((m) => behandlad(m.id));
-  const aktiva = lista.filter((m) => behandlad(m.id) === 'aktiv');
-  console.log(`${klara.length} av ${lista.length} medlemmar genomgångna.`);
-  console.log(`${aktiva.length} aktiva profiler, ${klara.length - aktiva.length} utan lopp sedan ${från}.`);
-  const kvar = lista.filter((m) => !behandlad(m.id));
-  console.log(kvar.length ? `Nästa: ${kvar[0].namn}` : 'Alla medlemmar genomgångna.');
+  const alla = db.rå.prepare('SELECT id, namn FROM person WHERE organisation_id = ?').all(ORG);
+  const klara = alla.filter((m) => behandlad(m.id));
+  const aktiva = alla.filter((m) => behandlad(m.id) === 'aktiv');
+  const fel = alla.filter((m) => behandlad(m.id) === 'fel');
+  console.log(`${klara.length} av ${alla.length} medlemmar genomgångna.`);
+  console.log(
+    `${aktiva.length} aktiva profiler, ${klara.length - aktiva.length - fel.length} utan lopp sedan ${från}` +
+      (fel.length ? `, ${fel.length} med fel` : '') + '.',
+  );
+  const kvar = nästaObehandlad();
+  console.log(kvar ? `Nästa: ${kvar.namn}` : 'Alla medlemmar genomgångna.');
   db.stäng();
   process.exit(0);
 }
@@ -107,7 +131,7 @@ if (flagga('id')) {
   const sökt = flagga('namn').toLowerCase();
   mål = lista.find((m) => m.namn.toLowerCase() === sökt) ?? lista.find((m) => m.namn.toLowerCase().includes(sökt));
 } else {
-  mål = lista.find((m) => !behandlad(m.id));
+  mål = nästaObehandlad();
 }
 
 if (!mål) {
@@ -132,7 +156,7 @@ if (finns('alla') && !flagga('id') && !flagga('namn')) {
       // automatiskt — kör om dem med --id när orsaken är utredd.
       markera(nästa.id, 'fel');
     }
-    nästa = lista.find((m) => !behandlad(m.id));
+    nästa = nästaObehandlad();
   }
   console.log(`\nGenomgången klar: ${aktiva} aktiva, ${inaktiva} utan lopp, ${fel} fel.`);
 } else if (finns('tills-aktiv') && !flagga('id') && !flagga('namn')) {
@@ -141,7 +165,7 @@ if (finns('alla') && !flagga('id') && !flagga('namn')) {
   while (nästa) {
     const { utfall } = await behandla(nästa);
     if (utfall === 'aktiv') break;
-    nästa = lista.find((m) => !behandlad(m.id));
+    nästa = nästaObehandlad();
   }
 } else {
   await behandla(mål);
