@@ -234,3 +234,127 @@ test('förmåga för en person utan modellutfall är tom, inte ett påhitt', () 
   assert.equal(db.senasteModellKörning(), null);
   db.stäng();
 });
+
+// --- Gallring (KRAV-20) -----------------------------------------------------
+
+/** En andra tävling som ingen profil sprungit — den ska bort vid gallring. */
+const FRÄMMANDE = {
+  event: { id: 60001, namn: 'Tävling vi inte var på', arrangör: 'Annan klubb', ändrad: null },
+  race: { id: 60002, namn: '', datum: '2026-04-10' },
+  klasser: [
+    {
+      id: 700001,
+      namn: 'H21',
+      resultat: [
+        {
+          person: { id: 300001, namn: 'Okänd Löpare', organisationId: 999, organisation: 'Främmande OK' },
+          tidSek: 1800, placering: 1, status: 'OK', godkänd: true,
+          splits: [{ ordning: 1, kontrollkod: 31, kumulativSek: 120 }],
+        },
+        {
+          person: { id: 300002, namn: 'Annan Okänd', organisationId: 999, organisation: 'Främmande OK' },
+          tidSek: 1900, placering: 2, status: 'OK', godkänd: true,
+          splits: [{ ordning: 1, kontrollkod: 31, kumulativSek: 130 }],
+        },
+      ],
+    },
+  ],
+};
+
+function dbMedBåda() {
+  const db = nyDb();
+  db.sparaLopp(LOPP);
+  db.sparaLopp(FRÄMMANDE);
+  db.sparaProfil(121051, 'Mattias');
+  return db;
+}
+
+test('gallring behåller klassen vi sprungit i sin helhet', () => {
+  const db = dbMedBåda();
+  const utfall = db.gallra({ torrkör: false });
+
+  // Erik sprang samma klass som profilen och behövs som referens i analysen.
+  assert.equal(db.klassResultat(55773, 661116).length, 2);
+  assert.equal(db.klassResultat(60002, 700001).length, 0);
+  assert.equal(utfall.resultat.borttagna, 2);
+  db.stäng();
+});
+
+test('personer som inte förekommer någonstans efter gallringen försvinner', () => {
+  const db = dbMedBåda();
+  db.gallra({ torrkör: false });
+  const kvar = db.rå.prepare('SELECT id FROM person ORDER BY id').all().map((r) => r.id);
+  assert.deepEqual(kvar, [121051, 200001], 'bara profilen och hennes klasskamrat ska vara kvar');
+  db.stäng();
+});
+
+test('splits följer med resultatet ut', () => {
+  const db = dbMedBåda();
+  const före = db.rå.prepare('SELECT COUNT(*) AS n FROM split').get().n;
+  const utfall = db.gallra({ torrkör: false });
+  const efter = db.rå.prepare('SELECT COUNT(*) AS n FROM split').get().n;
+  assert.ok(efter < före);
+  assert.equal(utfall.splits.borttagna, före - efter);
+  db.stäng();
+});
+
+test('en profil raderas aldrig, ens utan resultat', () => {
+  const db = dbMedBåda();
+  db.sparaProfil(300001, 'Okänd Löpare'); // profil utan egna klasser i behåll
+  db.gallra({ torrkör: false });
+  const finns = db.rå.prepare('SELECT COUNT(*) AS n FROM person WHERE id = 300001').get().n;
+  assert.equal(finns, 1);
+  db.stäng();
+});
+
+test('en följd konkurrent raderas aldrig', () => {
+  const db = dbMedBåda();
+  db.följ(121051, 300002, 'manuell');
+  db.gallra({ torrkör: false });
+  const finns = db.rå.prepare('SELECT COUNT(*) AS n FROM person WHERE id = 300002').get().n;
+  assert.equal(finns, 1, 'den vi följer måste gå att visa namnet på');
+  db.stäng();
+});
+
+test('ett event med kommande anmälan behålls även utan resultat', () => {
+  const db = dbMedBåda();
+  db.sparaAnmälan(60001, 121051, 'H45');
+  db.gallra({ torrkör: false });
+  const finns = db.rå.prepare('SELECT COUNT(*) AS n FROM event WHERE id = 60001').get().n;
+  assert.equal(finns, 1, 'vi är anmälda — tävlingen ska synas på startsidan');
+  db.stäng();
+});
+
+test('torrkörning rapporterar men rör ingenting', () => {
+  const db = dbMedBåda();
+  const före = db.antalResultat();
+  const torr = db.gallra({ torrkör: true });
+  assert.equal(db.antalResultat(), före, 'torrkörning får inte radera');
+  assert.equal(torr.torrkör, true);
+
+  const skarp = db.gallra({ torrkör: false });
+  assert.equal(skarp.resultat.borttagna, torr.resultat.borttagna, 'samma siffror som torrkörningen lovade');
+  assert.equal(skarp.personer.borttagna, torr.personer.borttagna);
+  db.stäng();
+});
+
+test('modellens utfall för borttagna personer städas med', () => {
+  const db = dbMedBåda();
+  db.sparaModell({
+    form: [{ personId: 300001, loppNyckel: '60002|700001', datum: '2026-04-10', form: 0.1, antalSträckor: 5, osäkerhet: null }],
+    löpare: [{ personId: 300001, alfa: 0.1, antalLopp: 1, osäkerhet: null }],
+    sträckor: [{ loppNyckel: '60002|700001', nyckel: 'S>31', delta: 4.8, antal: 2 }],
+  });
+  db.gallra({ torrkör: false });
+  assert.equal(db.förmågaFör(300001).length, 0);
+  assert.equal(db.rå.prepare('SELECT COUNT(*) AS n FROM formaga_person').get().n, 0);
+  db.stäng();
+});
+
+test('gallring utan profiler vägrar i stället för att radera allt', () => {
+  const db = nyDb();
+  db.sparaLopp(LOPP);
+  assert.throws(() => db.gallra({ torrkör: false }), /profil/i);
+  assert.equal(db.antalResultat(), 2, 'inget får ha raderats');
+  db.stäng();
+});

@@ -23,6 +23,7 @@ node tools/lagg-till-medlem.mjs --status  # klubbgenomgångens läge
 node tools/korsvalidera-winsplits.mjs     # mät analysen mot WinSplits facit
 node tools/modellera.mjs                  # anpassa förmågemodellen mot spegeln
 node tools/utvardera-modell.mjs           # mät modellen mot dagens beräkning
+node tools/gallra.mjs                     # torrkör uppgiftsminimering (--skarpt raderar)
 node tools/spike-eventor.mjs              # prova API:erna med riktig nyckel
 ```
 
@@ -115,6 +116,11 @@ startar den på port 0. Env läses bara i `index.js`.
 - **Klunganalysens teckenkonvention:** `d = motpartens klockslag − mitt`. Positivt betyder
   att jag ligger *före*. Kastar man om det byter drag och häng plats, och felet syns inte
   i småklasser där alla ändå får noll.
+- **Gallringen får aldrig ta bort klasskamrater ur en klass vi sprungit** (KRAV-20).
+  Analysen behöver deras tider för sin 25 %-referens. Klassen behålls i sin helhet eller
+  inte alls. `tools/gallra.mjs` torrkör som standard och vägrar helt om det inte finns
+  någon profil — utan profiler är "klasser en profil sprungit" tomt, och gallringen
+  skulle radera hela spegeln.
 - **WinSplits publicerade räkneexempel för hängindex innehåller ett räknefel** — de skriver
   `(69+100)/2 = 34,5`, vilket blir 84,5. Reglerna är entydiga, exemplet är det inte; använd
   det inte som facit.

@@ -97,6 +97,16 @@ inbjuder till fel slutsats.
 **KRAV-15.** Speglad data innehåller personuppgifter om andra än användaren och lämnar aldrig
 maskinen i v1. `data/` är gitignorerad och testfixturer avidentifieras innan de checkas in.
 
+**KRAV-20.** Spegeln behåller bara de klasser där någon av profilerna faktiskt sprungit.
+Övriga resultat gallras bort, liksom de personer som därefter inte förekommer någonstans.
+Skäl: uppgiftsminimering (art. 5.1 c). Vi har inget ändamål för de drygt 200 000 resultat
+som tillhör klasser ingen av oss deltagit i — de kom med på köpet eftersom Eventor bara
+kan leverera en hel tävling åt gången, inte en enskild klass. Klassen behålls däremot
+**i sin helhet**: analysen behöver klasskamraternas tider för sin 25 %-referens, så att
+gallra bort andra löpare i en klass vi sprungit skulle förstöra själva analysen.
+
+Profiler och följda konkurrenter behålls alltid, även utan resultat.
+
 ## Begriplighet
 
 **KRAV-16.** Varje mått gränssnittet visar går att få förklarat på plats, utan att lämna
