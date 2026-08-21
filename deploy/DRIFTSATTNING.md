@@ -10,9 +10,34 @@ Tjänsten kör som Docker-container på neomeda-nas i `/volume2/docker/myoriente
 | Databas | `/volume2/docker/myorienteering/data/myorienteering.db` |
 | Hemligheter | `/volume2/docker/myorienteering/.env` (chmod 600) |
 
-**Ingen reverse proxy och ingen publik domän.** Spegeln innehåller namn, klubb och
+## Åtkomst utifrån: myo.neomeda.eu
+
+Publik adress, men **inte publik tjänst**. Cloudflare Access ligger framför och släpper
+bara in en godkänd e-postadress; allt annat omdirigeras till inloggning, även `/api/*`.
+Verifierat: `GET /api/health` utan session ger 302 till `neomeda.cloudflareaccess.com`.
+
+Trafiken går via en **Cloudflare Tunnel** — NAS:en kopplar ut, ingen port öppnas i
+routern och ingen origin exponeras. Ingress-reglerna bor hos Cloudflare
+(`config_src: cloudflare`) och ändras utan att containern rörs.
+
+| | |
+|---|---|
+| Tunnel | `myorienteering`, id `2f088083-b300-4770-93e2-bd4f3a356b61` |
+| Ingress | `myo.neomeda.eu` → `http://192.168.1.110:3466`, annars 404 |
+| DNS | CNAME `myo` → `<tunnel-id>.cfargotunnel.com`, proxied |
+| Access-app | `MyOrienteering`, session 168 h, policy "Endast Mattias" |
+| Inloggning | engångskod på mejl (onetimepin) |
+| Container | `/volume2/docker/myo-cloudflared` |
+
+**Ordningen spelar roll:** Access-skyddet skapades *innan* tunneln startades. Hade
+tunneln kommit först hade tjänsten stått öppen i mellantiden.
+
+Lägga till fler som får logga in: Cloudflare Zero Trust → Access → Applications →
+MyOrienteering → policyn "Endast Mattias" → lägg till e-postadress.
+
+**Ingen oskyddad publik exponering.** Spegeln innehåller namn, klubb och
 resultathistorik för drygt 30 000 löpare, varav de allra flesta aldrig har bett om att
-finnas här. KRAV-15 säger att datat stannar lokalt; Tailscale ger åtkomst ändå.
+finnas här (KRAV-15). Tailscale fungerar fortfarande parallellt på `neomeda-nas:3466`.
 
 ## Deploya om
 

@@ -1,0 +1,25 @@
+# Cloudflare Tunnel för MyOrienteering.
+#
+# Tunneln kopplar UT från NAS:en till Cloudflare — ingen porttrimning i routern,
+# ingen origin exponerad. Ingress-reglerna bor hos Cloudflare (config_src: cloudflare),
+# så de ändras i dashboarden eller via API utan att containern rörs.
+#
+# Framför tjänsten ligger Cloudflare Access med inloggning via engångskod på mejl.
+# Skyddet skapades INNAN tunneln startades — annars hade tjänsten stått öppen i
+# mellantiden, och spegeln bär personuppgifter om drygt 30 000 löpare (KRAV-15).
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: myo-cloudflared
+    restart: unless-stopped
+    # Egen bryggnätverkslös uppkoppling: NAS:en har 33 dockernätverk och får slut
+    # på adresspooler om varje projekt skapar ett eget.
+    network_mode: bridge
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
