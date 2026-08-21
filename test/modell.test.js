@@ -122,13 +122,12 @@ test('en löpare med för få mätbara sträckor får ingen form', () => {
 });
 
 test('utveckling redovisas i procent med riktning', () => {
-  const snabbare = [...FAKTORER];
-  snabbare[0] = FAKTORER[0] * 0.9;
-  const m = anpassaModell(treLopp({ faktorer: snabbare }));
+  // Jämn förbättring om totalt ~10 % över året.
+  const m = anpassaModell(serieÅr((i) => 1.0 - i * 0.0095));
   const u = utveckling(m, 1);
 
-  assert.equal(u.punkter.length, 3);
-  assert.ok(u.punkter[0].datum < u.punkter[2].datum, 'punkterna ska ligga i tidsordning');
+  assert.equal(u.punkter.length, 12);
+  assert.ok(u.punkter[0].datum < u.punkter.at(-1).datum, 'punkterna ska ligga i tidsordning');
   assert.ok(u.förändringProcent > 6 && u.förändringProcent < 14, `fick ${u.förändringProcent}`);
   assert.equal(u.snabbare, true);
 });
@@ -138,4 +137,113 @@ test('utveckling för en okänd person är tom, inte ett påhitt', () => {
   const u = utveckling(m, 4242);
   assert.deepEqual(u.punkter, []);
   assert.equal(u.förändringProcent, null);
+});
+
+// --- Trendens robusthet -----------------------------------------------------
+
+/** Sex lopp en gång i månaden. `nivåAv(i)` ger "Mattias" nivå i lopp i. */
+function serie(nivåAv, extraAv = () => ({})) {
+  return Array.from({ length: 6 }, (_, i) => {
+    const nivåer = [...FAKTORER];
+    nivåer[0] = nivåAv(i);
+    return lopp(`r${i}|k1`, `2026-0${i + 1}-01`, nivåer, extraAv(i));
+  });
+}
+
+/** Tolv lopp en gång i månaden — ett spann som räcker för en årstakt. */
+function serieÅr(nivåAv) {
+  return Array.from({ length: 12 }, (_, i) => {
+    const nivåer = [...FAKTORER];
+    nivåer[0] = nivåAv(i);
+    const månad = String(i + 1).padStart(2, '0');
+    return lopp(`r${i}|k1`, `2026-${månad}-01`, nivåer);
+  });
+}
+
+test('en jämn löpare får en trend nära noll', () => {
+  const m = anpassaModell(serie(() => 1.0));
+  const u = utveckling(m, 1);
+  assert.ok(Math.abs(u.förändringProcent) < 2, `fick ${u.förändringProcent} %`);
+});
+
+test('ett enda uselt lopp välter inte trenden', () => {
+  // Jämn nivå hela vägen utom ett katastroflopp i mitten.
+  const m = anpassaModell(serie((i) => (i === 3 ? 1.6 : 1.0)));
+  const u = utveckling(m, 1);
+  assert.ok(
+    Math.abs(u.förändringProcent) < 6,
+    `en enstaka dålig dag drog trenden till ${u.förändringProcent} %`,
+  );
+});
+
+test('en stadig förbättring syns som en säker riktning', () => {
+  const m = anpassaModell(serie((i) => 1.0 - i * 0.02));
+  const u = utveckling(m, 1);
+  assert.equal(u.snabbare, true);
+  assert.equal(u.säkerRiktning, true, 'en stadig trend ska ha en fastställd riktning');
+  assert.ok(u.förändringProcent > 5, `fick ${u.förändringProcent} %`);
+  assert.ok(u.intervallProcent.låg < u.förändringProcent + 1e-9);
+  assert.ok(u.intervallProcent.hög > u.förändringProcent - 1e-9);
+});
+
+test('brus utan riktning redovisas som osäkert, inte som en trend', () => {
+  // Bra och dåliga dagar om vartannat, utan drift åt något håll.
+  const m = anpassaModell(serie((i) => [1.0, 1.12, 0.92, 1.08, 0.95, 1.0][i]));
+  const u = utveckling(m, 1);
+  assert.equal(u.säkerRiktning, false, 'rent brus ska inte ge en fastställd riktning');
+});
+
+test('en trend som ligger an mot noll är inte en fastställd riktning', () => {
+  // Sågtand som börjar lågt och slutar högt: medianlutningen blir exakt noll, och
+  // bandets ena ände ligger på noll. Att bara jämföra tecken skulle kalla det säkert.
+  const m = anpassaModell(serie((i) => (i % 2 ? 1.12 : 0.92)));
+  const u = utveckling(m, 1);
+  assert.equal(u.säkerRiktning, false);
+});
+
+test('span redovisar vad trenden faktiskt vilar på', () => {
+  const m = anpassaModell(serie(() => 1.0));
+  const u = utveckling(m, 1);
+  assert.equal(u.span.antalLopp, 6);
+  assert.equal(u.span.från, '2026-01-01');
+  assert.equal(u.span.till, '2026-06-01');
+  assert.ok(u.span.dagar > 140 && u.span.dagar < 160, `fick ${u.span.dagar} dagar`);
+});
+
+test('förändring per år är skalad från trenden, inte från spannet', () => {
+  // Elva månader mellan första och sista loppet, alltså strax under ett år.
+  const m = anpassaModell(serieÅr((i) => 1.0 - i * 0.0095));
+  const u = utveckling(m, 1);
+  assert.ok(u.perÅrProcent !== null, 'spannet räcker för en årstakt');
+  assert.ok(u.perÅrProcent > u.förändringProcent, `${u.perÅrProcent} vs ${u.förändringProcent}`);
+  assert.ok(u.perÅrProcent < u.förändringProcent * 1.3, 'årstakten ska ligga nära spannets takt');
+});
+
+test('två lopp ger ingen trend, hur lockande extrapolationen än är (KRAV-19)', () => {
+  const två = [
+    lopp('r1|k1', '2026-01-01', FAKTORER),
+    lopp('r2|k1', '2026-05-01', FAKTORER.map((f, i) => (i === 0 ? f * 1.3 : f))),
+  ];
+  const u = utveckling(anpassaModell(två), 1);
+  assert.equal(u.punkter.length, 2);
+  assert.equal(u.förändringProcent, null);
+  assert.equal(u.perÅrProcent, null);
+  assert.equal(u.motivering, 'för få lopp för en trend');
+});
+
+test('lopp inom samma månad ger ingen trend', () => {
+  const tätt = Array.from({ length: 5 }, (_, i) =>
+    lopp(`r${i}|k1`, `2026-03-0${i + 1}`, FAKTORER),
+  );
+  const u = utveckling(anpassaModell(tätt), 1);
+  assert.equal(u.förändringProcent, null);
+  assert.equal(u.motivering, 'för kort tidsspann för en trend');
+});
+
+test('årstakt redovisas inte för ett spann under ett halvår', () => {
+  const m = anpassaModell(serie(() => 1.0)); // sex lopp över ~fem månader
+  const u = utveckling(m, 1);
+  assert.equal(u.motivering, null, 'trenden i sig ska gå att räkna');
+  assert.equal(u.perÅrProcent, null, 'men årstakten är en ren extrapolation');
+  assert.ok(u.förändringProcent !== null);
 });

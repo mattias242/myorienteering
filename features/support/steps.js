@@ -243,6 +243,7 @@ Given('ett Eventor-svar i fixturen {string}', function (fil) {
 const BANA_UTV = [120, 240, 180, 300, 210, 150];
 /** Åtta löpare med spridda nivåer. Index 0 är "Mattias" och har person-id 1. */
 const NIVÅER = [1.0, 1.05, 1.1, 0.95, 1.15, 0.9, 1.2, 1.02];
+const ANTAL_LOPP = 6;
 
 function byggLopp(nyckel, datum, nivåer, { banfaktor = 1, bom = null } = {}) {
   const resultat = nivåer.map((f, i) => {
@@ -253,37 +254,42 @@ function byggLopp(nyckel, datum, nivåer, { banfaktor = 1, bom = null } = {}) {
   return { nyckel, datum, resultat };
 }
 
-Given('tre lopp där alla löpare utom {string} håller samma nivå', function (namn) {
+/** Ett lopp i månaden, januari och framåt. */
+const loppdatum = (i) => `2026-${String(i + 1).padStart(2, '0')}-01`;
+
+Given('sex lopp under ett halvår där alla löpare utom {string} håller samma nivå', function (namn) {
   this.mittNamn = namn;
   this.mittId = 1;
-  this.sista = {};
+  this.nivåAv = () => NIVÅER[0];
+  this.extraAv = () => ({});
   this.loppserie = null;
 });
 
-Given('att {string} är {int} procent snabbare i det sista loppet', function (namn, procent) {
-  const nivåer = [...NIVÅER];
-  nivåer[0] = NIVÅER[0] * (1 - procent / 100);
-  this.sista = { nivåer };
+Given('att {string} förbättras jämnt med {int} procent över serien', function (namn, procent) {
+  const steg = procent / 100 / (ANTAL_LOPP - 1);
+  this.nivåAv = (i) => NIVÅER[0] * (1 - steg * i);
 });
 
-Given('att banan i det sista loppet är hälften så tidskrävande', function () {
-  this.sista = { banfaktor: 0.5 };
+Given('att banorna i andra halvan är hälften så tidskrävande', function () {
+  this.extraAv = (i) => (i >= ANTAL_LOPP / 2 ? { banfaktor: 0.5 } : {});
 });
 
-Given('att {string} bommar grovt på en sträcka i det sista loppet', function (namn) {
-  this.sista = { bom: { löpare: 0, sträcka: 2, sek: 600 } };
+Given('att {string} bommar grovt på en sträcka i ett av loppen', function (namn) {
+  this.extraAv = (i) => (i === 3 ? { bom: { löpare: 0, sträcka: 2, sek: 600 } } : {});
 });
 
 Given('ett enda lopp med {int} löpare', function (antal) {
-  this.loppserie = [byggLopp('r1|k1', '2026-04-01', NIVÅER.slice(0, antal))];
+  this.loppserie = [byggLopp('r0|k1', loppdatum(0), NIVÅER.slice(0, antal))];
 });
 
 When('modellen anpassas', function () {
-  const serie = this.loppserie ?? [
-    byggLopp('r1|k1', '2026-04-01', NIVÅER),
-    byggLopp('r2|k1', '2026-05-01', NIVÅER),
-    byggLopp('r3|k1', '2026-06-01', this.sista?.nivåer ?? NIVÅER, this.sista ?? {}),
-  ];
+  const serie =
+    this.loppserie ??
+    Array.from({ length: ANTAL_LOPP }, (_, i) => {
+      const nivåer = [...NIVÅER];
+      nivåer[0] = this.nivåAv(i);
+      return byggLopp(`r${i}|k1`, loppdatum(i), nivåer, this.extraAv(i));
+    });
   this.modell = anpassaModell(serie);
 });
 
@@ -292,28 +298,33 @@ function formI(modell, personId, nyckel) {
   return modell.form.find((f) => f.personId === personId && f.loppNyckel === nyckel)?.form;
 }
 
-Then('har {string} förmåga förbättrats mellan första och sista loppet', function (namn) {
+const FÖRSTA = 'r0|k1';
+const SISTA = `r${ANTAL_LOPP - 1}|k1`;
+
+Then('visar trenden att {string} blivit snabbare', function (namn) {
   const u = utveckling(this.modell, this.mittId);
-  assert.ok(u.snabbare === true, `förväntade förbättring, fick ${u.förändringProcent} %`);
+  assert.equal(u.motivering, null, `ingen trend gick att räkna: ${u.motivering}`);
+  assert.equal(u.snabbare, true, `förväntade förbättring, fick ${u.förändringProcent} %`);
+  assert.equal(u.säkerRiktning, true, 'en jämn förbättring ska ge en fastställd riktning');
   assert.ok(u.förändringProcent > 5, `förbättringen för liten: ${u.förändringProcent} %`);
 });
 
 Then('de övriga löparnas förmåga är i stort sett oförändrad', function () {
   for (const id of [2, 3, 4, 5, 6, 7, 8]) {
-    const d = formI(this.modell, id, 'r3|k1') - formI(this.modell, id, 'r1|k1');
+    const d = formI(this.modell, id, SISTA) - formI(this.modell, id, FÖRSTA);
     assert.ok(Math.abs(d) < 0.03, `löpare ${id} drev ${d}`);
   }
 });
 
 Then('är {string} förmåga i stort sett oförändrad', function (namn) {
-  const d = formI(this.modell, this.mittId, 'r3|k1') - formI(this.modell, this.mittId, 'r1|k1');
+  const d = formI(this.modell, this.mittId, SISTA) - formI(this.modell, this.mittId, FÖRSTA);
   assert.ok(Math.abs(d) < 0.05, `förmågan drev ${d}`);
 });
 
-Then('den sista banans skattade svårighet är lägre än den förstas', function () {
+Then('de senare banornas skattade svårighet är lägre än de tidigares', function () {
   const summa = (nyckel) =>
     this.modell.sträckor.filter((s) => s.loppNyckel === nyckel).reduce((a, s) => a + s.delta, 0);
-  assert.ok(summa('r3|k1') < summa('r1|k1'), 'den lättare banan borde ha lägre skattad svårighet');
+  assert.ok(summa(SISTA) < summa(FÖRSTA), 'de lättare banorna borde ha lägre skattad svårighet');
 });
 
 Then('saknas förmågeskattning med motiveringen {string}', function (motivering) {
