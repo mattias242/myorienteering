@@ -72,6 +72,39 @@ följande sträckor förskjutna ett steg. Jämförs de på ordning ställs fel s
 referens och löparen ser ut att ha bommat hela resten av banan. Sträckans identitet är
 kontrollkodsparet.
 
+## Blir jag bättre — eller var banorna lättare?
+
+Den frågan kan sträcktidsanalysen inte svara på. Normalprestationen är bara definierad
+relativt den klass man sprang den dagen, så den blandar ihop löparens utveckling med
+underlagets svårighet.
+
+`lib/modell.js` anpassar i stället en modell över **alla** lopp samtidigt:
+
+```
+log(sträcktid) = form(löpare, lopp) + delta(sträcka) + residual
+```
+
+`delta` är sträckans skattade tidskostnad — det som ersätter sträcklängden vi inte kommer
+åt (KRAV-6) — och `form` är dagsformen, krympt mot löparens långsiktiga förmåga. Att
+krympningen hjälper är hela poängen: information från löparens *andra* lopp förbättrar
+skattningen i det här loppet.
+
+```bash
+node tools/modellera.mjs           # nattligt batchjobb, som synken
+node tools/utvardera-modell.mjs    # mät mot dagens beräkning
+```
+
+Mätt på 1 800 klasser och 55 948 undanhållna sträckor: **log-RMSE 0,2586 mot dagens
+0,2677**. Vinsten i RMSE är blygsam och det är väntat — värdet ligger i att `alfa` och
+`delta` går att jämföra **mellan** lopp.
+
+Att `delta` mäter det vi påstår går att kontrollera: summerad över banan korrelerar den
+**r = 0,716** med den verkliga banlängden för de klasser som bär längden i namnet — data
+modellen aldrig sett. Den har återskapat banlängden ur enbart stämplingstider.
+
+Trenden läses som en Theil–Sen-lutning med Sens konfidensintervall. Spänner intervallet
+över noll säger vyn *riktningen går inte att fastställa* i stället för att peka.
+
 ## Utveckling
 
 ```bash
@@ -87,6 +120,7 @@ feature-filerna. Arbetsordningen är krav → scenario → test → kod, små co
 
 ```
 lib/analys.js         bomanalysen — ren kärna utan IO, projektets värde
+lib/modell.js         förmågemodellen — utveckling skild från banornas svårighet
 lib/db.js             spegeln (node:sqlite)
 lib/eventor.js        Eventor-klient, all trafik loggas
 lib/eventor-xml.js    Eventors eget XML-format

@@ -21,6 +21,8 @@ node tools/synka.mjs --ar 2019            # ett år bakåt
 node tools/synka.mjs --fil resultat.xml   # IOF XML från MeOS eller OLA
 node tools/lagg-till-medlem.mjs --status  # klubbgenomgångens läge
 node tools/korsvalidera-winsplits.mjs     # mät analysen mot WinSplits facit
+node tools/modellera.mjs                  # anpassa förmågemodellen mot spegeln
+node tools/utvardera-modell.mjs           # mät modellen mot dagens beräkning
 node tools/spike-eventor.mjs              # prova API:erna med riktig nyckel
 ```
 
@@ -37,12 +39,15 @@ lösningar. Lägger du till ett krav, motivera det på samma sätt.
 ```
 Eventor API ──┐
 WinSplits ────┼─ lib/synk.js ─→ lib/db.js (SQLite-spegel) ─→ server.js ─→ public/
-IOF XML-fil ──┘                       ↑ läser bara spegeln      └ lib/analys.js
+IOF XML-fil ──┘                    ↑ läser bara spegeln    ├ lib/analys.js
+                                   │                       └ lib/modell.js
+              tools/modellera.mjs ─┘  (batchjobb, som synken — aldrig per anrop)
 ```
 
 | Fil | Ansvar |
 |---|---|
 | `lib/analys.js` | bomanalysen — ren kärna utan IO, projektets värde |
+| `lib/modell.js` | förmågemodellen — skiljer utveckling från banornas svårighet |
 | `lib/db.js` | spegeln (`node:sqlite`), schema och frågor |
 | `lib/eventor.js` | Eventor-klient; **all** trafik dit går genom den och loggas |
 | `lib/eventor-xml.js` | Eventors eget XML-format |
@@ -113,6 +118,35 @@ startar den på port 0. Env läses bara i `index.js`.
 - **WinSplits publicerade räkneexempel för hängindex innehåller ett räknefel** — de skriver
   `(69+100)/2 = 34,5`, vilket blir 84,5. Reglerna är entydiga, exemplet är det inte; använd
   det inte som facit.
+
+### Förmågemodellen (KRAV-17, KRAV-18, KRAV-19)
+
+`lib/modell.js` anpassar `log(sträcktid) = form(löpare, lopp) + delta(sträcka) + residual`
+över alla lopp samtidigt. `delta` är sträckans skattade tidskostnad och ersätter
+sträcklängden vi inte kommer åt; `form` är dagsformen, krympt mot löparens långsiktiga
+`alfa`. Mätt mot dagens beräkning på undanhållen data: **0,2586 mot 0,2677 i log-RMSE**.
+
+- **Medianen, inte medelvärdet.** Samma modell med medelvärden ger 0,4171 — sämre än
+  heuristiken den ska ersätta, eftersom bommarnas högersvans drar varje medelvärde uppåt.
+- **Inom ett enda lopp är form och banans svårighet perfekt sammanblandade.** Är hela
+  fältet dubbelt så snabbt går det inte att avgöra om alla sprang bättre eller om banan
+  var lättare. Bara strukturen över flera lopp separerar dem, så krympningen mot `alfa`
+  är inte en finess utan själva mekanismen. λ = 2, mätt.
+- **Lägre form är bättre.** Form är logaritmerad tid. Vänd tecknet i gränssnittet
+  (`nivå = −form`), aldrig i modellen — och kom ihåg att vända det i trendlinjen också.
+- **Trendens osäkerhet är Sens rangbaserade intervall, inte kvartilavståndet bland
+  lutningarna.** Kvartilerna domineras av par som ligger nära varandra i tid, där en
+  normal dagsformsvängning över ett par dagar ger en absurd lutning per dag. Med
+  kvartiler fick **noll av 89 profiler** en fastställd riktning.
+- **Trenden kräver underlag:** minst fyra lopp, minst nittio dagars spann, och ingen
+  årstakt alls under ett halvår. Utan de gränserna gav två lopp fyra månader isär
+  "173 % långsammare per år".
+- **Anpassningen är ett batchjobb.** Ingen visning får anpassa på plats — samma regel
+  som KRAV-1 ger synken, och av samma skäl: det tar sekunder, inte millisekunder.
+- **`undantag` är det som gör modellen falsifierbar.** Observationer kan hållas undan
+  från anpassningen men följa med ut med sitt observerade värde. Det är så
+  `tools/utvardera-modell.mjs` mäter — och en **in-sample**-jämförelse är värdelös här,
+  eftersom modellen har en parameter per ungefär åtta observationer.
 
 ### Tester
 
