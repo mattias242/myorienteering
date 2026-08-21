@@ -1,6 +1,7 @@
-import { q, esc, hämta, formateraTid, aktivProfil, ritaHuvud, trendGraf } from './gemensam.js';
+import { q, esc, hämta, formateraTid, aktivProfil, ritaHuvud, trendGraf, visaAktivProfil } from './gemensam.js';
 
 ritaHuvud('Min utveckling', 'person.html');
+visaAktivProfil();
 
 const profil = aktivProfil();
 

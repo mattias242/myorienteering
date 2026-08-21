@@ -77,6 +77,19 @@ export function sättProfil(personId) {
   } catch {
     /* privat läge — profilen får väljas om */
   }
+  // Länkarna i menyn bär profilen i adressen och byggs när sidan laddas. Utan den
+  // här uppdateringen pekar de kvar på den profil som var vald innan bytet, och
+  // nästa sida visar fel person — eller sparar följningar på fel person.
+  uppdateraNavProfil(personId);
+}
+
+/** Skriver om profil-parametern i menyns länkar till den nu valda profilen. */
+export function uppdateraNavProfil(personId) {
+  for (const a of document.querySelectorAll('nav a[href]')) {
+    const url = new URL(a.getAttribute('href'), location.href);
+    url.searchParams.set('profil', String(personId));
+    a.setAttribute('href', `${url.pathname.split('/').pop()}${url.search}`);
+  }
 }
 
 export function navigering(aktiv) {
@@ -94,8 +107,27 @@ export function navigering(aktiv) {
 
 export function ritaHuvud(titel, aktivSida) {
   const el = document.createElement('header');
-  el.innerHTML = `<h1>${esc(titel)}</h1>${navigering(aktivSida)}`;
+  el.innerHTML = `<h1>${esc(titel)} <span id="huvud-profil" class="marke"></span></h1>${navigering(aktivSida)}`;
   document.body.prepend(el);
+}
+
+/**
+ * Skriver ut vems profil sidan gäller. Utan det går det inte att se att man
+ * råkat hamna på fel person — och följningar sparas på den profil sidan visar.
+ */
+export async function visaAktivProfil() {
+  const id = aktivProfil();
+  const märke = q('#huvud-profil');
+  if (!märke || !id) return null;
+  try {
+    const profiler = await hämta('/api/profiler');
+    const profil = profiler.find((p) => p.personId === id);
+    märke.textContent = profil ? profil.namn : `Person ${id}`;
+    return profil ?? null;
+  } catch {
+    märke.textContent = `Person ${id}`;
+    return null;
+  }
 }
 
 /** Enkel linjegraf i SVG — inget bibliotek behövs för en trendkurva. */

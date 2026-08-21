@@ -165,6 +165,13 @@ button { cursor: pointer; }
 button.primar { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 600; }
 button.liten { padding: 0.25rem 0.55rem; font-size: 0.8rem; }
 
+/* På pekskärm blir en 29 px hög knapp lätt att missa, och två som sitter tätt
+   ihop ännu lättare. Ett tryck som hamnar i mellanrummet ser ut som en död knapp. */
+@media (pointer: coarse) {
+  button.liten { min-height: 44px; padding: 0.5rem 0.8rem; }
+  .rad .höger button + button { margin-left: 0.4rem; }
+}
+
 .verktyg { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
 .verktyg input[type=number] { width: 4.5rem; }
 
@@ -178,3 +185,5 @@ button.liten { padding: 0.25rem 0.55rem; font-size: 0.8rem; }
 .tom { color: var(--svag); font-size: 0.9rem; padding: 0.5rem 0; }
 .fel { color: var(--bom-stark); font-size: 0.9rem; }
 .marke { font-size: 0.7rem; background: var(--accent-svag); color: var(--accent); padding: 0.1rem 0.4rem; border-radius: 999px; }
+.marke:empty { display: none; }
+header h1 .marke { font-weight: 600; vertical-align: middle; margin-left: 0.35rem; }

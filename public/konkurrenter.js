@@ -1,6 +1,7 @@
-import { q, esc, hämta, formateraTid, formateraDiff, aktivProfil, ritaHuvud } from './gemensam.js';
+import { q, esc, hämta, formateraDiff, aktivProfil, ritaHuvud, visaAktivProfil } from './gemensam.js';
 
 ritaHuvud('Konkurrenter', 'konkurrenter.html');
+visaAktivProfil();
 
 const profil = aktivProfil();
 
@@ -61,9 +62,11 @@ function ritaFörslag(förslag) {
 }
 
 async function visaJämförelse(motId, namn) {
-  q('#h2h-kort').hidden = false;
+  const kort = q('#h2h-kort');
+  kort.hidden = false;
   q('#h2h-rubrik').textContent = `Du mot ${namn}`;
   q('#h2h').innerHTML = '<p class="tom">Laddar…</p>';
+  kort.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   try {
     const h = await hämta(`/api/person/${profil}/headtohead/${motId}`);
     if (h.antal === 0) {
