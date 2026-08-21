@@ -40,7 +40,7 @@ korsvalideringen. Åtgärdas när kontrollkoordinater blir tillgängliga.
 
 **KRAV-7.** I klasser med för litet underlag redovisas ingen bomanalys, i stället för en
 opålitlig sådan. Med få löpare blir "25 % snabbaste" en enda löpare och måttet brus.
-Gräns: minst 2 löpare i jämförelseunderlaget per sträcka.
+Gräns: minst 3 löpare i jämförelseunderlaget per sträcka (`MIN_UNDERLAG` i `lib/analys.js`).
 
 **KRAV-8.** Löpare med felstämpling eller avbrott ingår inte i underlaget för "25 % snabbaste",
 men analyseras själva på de sträckor där de har giltiga tider. Skäl: en löpare som brutit har
@@ -76,6 +76,16 @@ att värdera, och orienteraren ska kunna avfärda det.
 
 **KRAV-15.** Speglad data innehåller personuppgifter om andra än användaren och lämnar aldrig
 maskinen i v1. `data/` är gitignorerad och testfixturer avidentifieras innan de checkas in.
+
+## Begriplighet
+
+**KRAV-16.** Varje mått gränssnittet visar går att få förklarat på plats, utan att lämna
+sidan: en (i)-ikon vid siffran fäller ut vad måttet betyder och hur det räknats fram.
+Skäl: ett mått ingen förstår är värre än inget mått, eftersom det inbjuder till fel
+slutsats. Tydligast med felfri tid — att skillnaden mot en konkurrent **växer** när
+bommarna räknas bort betyder att motståndaren tappade mer än användaren, alltså motsatsen
+till vad man först läser in i den. Förklaringen fälls ut vid tryck och inte vid hover,
+eftersom sidan mest används i mobilen.
 
 ---
 

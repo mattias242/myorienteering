@@ -96,6 +96,23 @@ lib/konkurrenter.js   förslag, head-to-head, trend, insikter
 lib/winsplits-facit.js  korsvalidering mot WinSplits
 server.js             JSON-API, createApp utan listen
 public/               fyra sidor, vanilla JS, ingen build
+public/hjalptexter.js förklaringarna till måtten — ren data, en post per (i)-ikon
+public/hjalp.js       gör om `data-hjalp` till en (i)-knapp med utfällbar panel
 ```
 
 `data/` innehåller personuppgifter om andra än dig och är gitignorerad.
+
+Varje mått i gränssnittet kan förklara sig självt (KRAV-16). Ikonen fälls ut vid tryck och
+inte vid hover, eftersom sidan mest används i mobilen. `test/hjalptexter.test.js` ser till
+att ingen ikon saknar text och att ingen text blir kvar utan ikon — död dokumentation som
+ingen ser men alla underhåller.
+
+## Drift
+
+Tjänsten kör som Docker-container på neomeda-nas, `http://neomeda-nas:3466` över Tailscale.
+**Ingen publik exponering:** spegeln bär personuppgifter om drygt 30 000 löpare (KRAV-15).
+Backup tas dagligen i två lager — lokalt på NAS:en och på en annan fysisk volym — och två
+monitorer i Uptime Kuma bevakar både hälso-endpointen och containern. Umami-scriptet har
+`data-exclude-search`, så att person-id i adressen aldrig hamnar i statistiken.
+
+Deploy, återställning och de fällor NAS:en bjuder på: `deploy/DRIFTSATTNING.md`.
