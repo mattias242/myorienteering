@@ -51,6 +51,25 @@ ssh mattiaswahlberg@neomeda-nas.lan "cd /volume2/docker/myorienteering && \
 ```
 
 `data/` och `.env` ligger utanför tarballen och rörs aldrig av en omdeploy.
+Tar-varningar om `LIBARCHIVE.xattr.com.apple.provenance` är macOS utökade attribut och
+är ofarliga.
+
+### Efter en deploy som rör förmågemodellen
+
+Tabellerna skapas automatiskt vid start (`CREATE TABLE IF NOT EXISTS`), men de blir
+**tomma**. Kortet "Blir jag bättre?" visar då bara *"Ingen förmågekurva ännu"* för alla
+profiler. Modellen måste köras mot NAS:ens egen databas:
+
+```bash
+ssh mattiaswahlberg@neomeda-nas.lan \
+  "/var/packages/ContainerManager/target/usr/bin/docker exec myorienteering node tools/modellera.mjs"
+```
+
+Tar cirka 15 sekunder på 1 800 klasser. **Kör den efter varje synk** — nya lopp får annars
+ingen förmågepunkt och kurvan slutar växa utan att något ser trasigt ut.
+
+**Ännu inte schemalagt.** Jobbet behöver in i DSM Task Scheduler bredvid backupen, och det
+kräver root — se backloggen i valvet.
 
 ## Två fällor
 
