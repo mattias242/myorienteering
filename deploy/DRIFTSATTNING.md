@@ -1,0 +1,94 @@
+# Driftsättning
+
+Tjänsten kör som Docker-container på neomeda-nas i `/volume2/docker/myorienteering`.
+
+| | |
+|---|---|
+| Adress (Tailscale) | `http://neomeda-nas:3466` |
+| Adress (LAN) | `http://neomeda-nas.lan:3466` |
+| Port på NAS | 3466 → 3457 i containern |
+| Databas | `/volume2/docker/myorienteering/data/myorienteering.db` |
+| Hemligheter | `/volume2/docker/myorienteering/.env` (chmod 600) |
+
+**Ingen reverse proxy och ingen publik domän.** Spegeln innehåller namn, klubb och
+resultathistorik för drygt 30 000 löpare, varav de allra flesta aldrig har bett om att
+finnas här. KRAV-15 säger att datat stannar lokalt; Tailscale ger åtkomst ändå.
+
+## Deploya om
+
+```bash
+tar czf /tmp/myo.tar.gz --exclude=node_modules --exclude=.git --exclude=data \
+  --exclude='*.db' --exclude='*.log' --exclude=.env .
+scp -O /tmp/myo.tar.gz mattiaswahlberg@neomeda-nas.lan:/volume2/docker/myorienteering/
+ssh mattiaswahlberg@neomeda-nas.lan "cd /volume2/docker/myorienteering && \
+  tar xzf myo.tar.gz && \
+  /var/packages/ContainerManager/target/usr/bin/docker-compose up -d --build"
+```
+
+`data/` och `.env` ligger utanför tarballen och rörs aldrig av en omdeploy.
+
+## Två fällor
+
+**Node 24, inte 22.** `node:sqlite` kräver experimentflagga i Node 22 — containern startar
+men kraschar direkt vid första databasanropet.
+
+**Eget dockernätverk går inte.** NAS:en har 33 nätverk och svarar
+`could not find an available, non-overlapping IPv4 address pool`. Därför
+`network_mode: bridge` i compose-filen.
+
+## Backup
+
+`backup.sh` på NAS:en tar ett `sqlite3 .backup`-snapshot utan nedtid, verifierar det med
+`PRAGMA integrity_check` **och** en radräkning (ett tomt schema klarar integritetstestet
+galant), och lägger arkivet på två ställen:
+
+- `/volume2/docker/myorienteering/backup` — 14 dagar
+- `/volume1/NetBackup/myorienteering` — annan fysisk volym, 30 dagar
+
+Arkivet är ~67 MB och innehåller databasen plus `.env`, `Dockerfile` och
+`docker-compose.yml`. Chmod 600 — det bär både Eventor-nyckeln och personuppgifterna.
+
+Återställning:
+
+```bash
+ARK=$(ls -t /volume2/docker/myorienteering/backup/*.tar.gz | head -1)
+tar xzf "$ARK" -C /tmp/atersta
+cp /tmp/atersta/myorienteering.db /volume2/docker/myorienteering/data/
+```
+
+**Schemaläggningen måste läggas in i DSM** (kräver root, går inte via SSH):
+Control Panel → Task Scheduler → Create → Scheduled Task → User-defined script.
+Användare `mattiaswahlberg`, dagligen kl 04:00, kommando:
+
+```
+/volume2/docker/myorienteering/backup.sh
+```
+
+## Övervakning
+
+Två monitorer i Uptime Kuma, tillagda via `monitors.json` som resten:
+
+- `myorienteering` (NAS-tjänster) — HTTP mot `http://192.168.1.110:3466/api/health`
+- `app: myorienteering` (NAS-containrar) — containerstatus via docker.sock
+
+Hälso-endpointen läser databasen, så en 200:a betyder att både processen och spegeln
+lever. Statussida: `http://neomeda-nas:3462/status/nas`.
+
+## Statistik
+
+Umami (egen instans på `umami.neomeda.se`), website-id
+`049a5255-6173-4faf-8894-2e2c5762acbb`.
+
+Scriptet har **`data-exclude-search="true"`**. Utan det hade Umami lagrat våra
+query-strängar, och de bär person-id: `?profil=116666`, `?race=…&klass=…`. Det hade
+byggt upp ett register över vilka löpares profiler som tittas på. Sökvägen räcker för att
+se vilka vyer som används.
+
+Innehållsblockerare stoppar ofta analysdomäner, så saknad statistik betyder inte
+nödvändigtvis att något är trasigt. Verifiera serversidan med:
+
+```bash
+curl -s -X POST https://umami.neomeda.se/api/send -H 'Content-Type: application/json' \
+  -d '{"type":"event","payload":{"website":"049a5255-6173-4faf-8894-2e2c5762acbb",
+       "hostname":"neomeda-nas","url":"/test"}}'
+```
