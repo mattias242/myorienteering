@@ -1,0 +1,150 @@
+# AGENTS.md
+
+Orienterarcentrerat analyssystem. Eventor och WinSplits är datakällor, orienteraren är
+mitten. Systemet ska besvara: *Blir jag bättre? Var tappade jag tid? Hur ligger jag till
+mot dem jag jämför mig med? Vad ska jag träna på?*
+
+Systerprojekt till `../meos-receipt`, men med en annan ambition. Kvittot **datoriserade**
+en befintlig artefakt — papperslappen blev en webbsida. Det här ska **digitalisera**:
+ändra arbetsflödet, inte flytta WinSplits tabell till en ny URL. Bygger du något som bara
+visar samma sak som Eventor redan visar, har du byggt fel sak.
+
+## Kommandon
+
+```bash
+npm start                    # http://localhost:3457
+npm test                     # enhetstester (node:test)
+npm run bdd                  # scenarier (cucumber, svenska)
+npm run verify               # båda — definition of done före commit
+npm run synka                # fyll spegeln från Eventor
+node tools/synka.mjs --ar 2019            # ett år bakåt
+node tools/synka.mjs --fil resultat.xml   # IOF XML från MeOS eller OLA
+node tools/lagg-till-medlem.mjs --status  # klubbgenomgångens läge
+node tools/korsvalidera-winsplits.mjs     # mät analysen mot WinSplits facit
+node tools/spike-eventor.mjs              # prova API:erna med riktig nyckel
+```
+
+## Arbetssätt (obligatoriskt)
+
+KRAV i `docs/KRAV.md` → Gherkin i `features/` (svenska, `# language: sv`) → enhetstest →
+kod → `npm run verify` grönt → liten commit på `main`. Inga långlivade brancher.
+
+Kraven är formulerade som orienterarens behov med ett **skäl**, inte som tekniska
+lösningar. Lägger du till ett krav, motivera det på samma sätt.
+
+## Arkitektur
+
+```
+Eventor API ──┐
+WinSplits ────┼─ lib/synk.js ─→ lib/db.js (SQLite-spegel) ─→ server.js ─→ public/
+IOF XML-fil ──┘                       ↑ läser bara spegeln      └ lib/analys.js
+```
+
+| Fil | Ansvar |
+|---|---|
+| `lib/analys.js` | bomanalysen — ren kärna utan IO, projektets värde |
+| `lib/db.js` | spegeln (`node:sqlite`), schema och frågor |
+| `lib/eventor.js` | Eventor-klient; **all** trafik dit går genom den och loggas |
+| `lib/eventor-xml.js` | Eventors eget XML-format |
+| `lib/iof.js` | IOF XML 3.0 (MeOS, OLA, WinSplits) |
+| `lib/synk.js` | synkjobb och filimport |
+| `lib/konkurrenter.js` | förslag, head-to-head, trend, insikter |
+| `lib/winsplits-facit.js` | korsvalidering mot WinSplits egen analys |
+| `lib/tid.js` | tidsparsning och formatering |
+| `public/hjalptexter.js` | förklaringarna i gränssnittet, ren data |
+| `public/hjalp.js` | (i)-ikonerna och panelerna |
+
+`createApp(config)` i `server.js` lyssnar inte själv — det gör `index.js`, och testerna
+startar den på port 0. Env läses bara i `index.js`.
+
+### Regler som är lätta att bryta
+
+- **Sträckans identitet är kontrollkodsparet, inte ordningstalet.** En löpare med en
+  extrastämpling får alla följande sträckor förskjutna ett steg. Jämförs de på ordning
+  ställs fel sträcka mot fel referens och löparen ser ut att ha bommat hela resten av
+  banan. Nyckeln är `frånKod>tillKod` (`s.nyckel` i `lib/analys.js`).
+- **Stämplingar ur ordning är regel, inte undantag.** På SAIS-trampens medeldistans 2026
+  hade **86 av 155** löpare en kumulativ tid som motsäger banans ordning — kontrollenheter
+  med felställd klocka. En sådan tid gör både sträckan dit **och** sträckan därifrån
+  omätbar, eftersom den senare spänner över två sträckor. Hellre ingen siffra än en
+  påhittad. WinSplits gör samma sak.
+- **Tider är sekunder internt.** Eventors eget XML skriver `29:23`, IOF XML skriver rena
+  sekunder. All tolkning sker i `lib/tid.js`. Saknad tid är `null`, aldrig `0` — en
+  kontroll utan tid betyder trasig enhet, inte att löparen var där på noll sekunder.
+- **Splits lagras rått och kumulativt** (KRAV-3). Sträcktider härleds vid läsning, så att
+  rådatat kan omtolkas när algoritmen ändras utan ny synk.
+- **`/results/person` ger bara personens eget resultat per klass**, inte hela klassen.
+  Analysen behöver klasskamraternas tider för sin 25 %-referens, så synken hämtar först
+  `/results/person` (vilka lopp) och sedan `/results/event` (hela klassen).
+- **Rotelementet skiljer sig mellan endpointerna.** `/results/person` svarar med
+  `ResultListList`, `/results/event` med en bar `ResultList`. En parser som bara känner
+  den ena får noll träffar på den andra — utan felmeddelande.
+- **`/entries` kräver både `fromEventDate` och `toEventDate`.** Utan den senare kommer
+  `400 Bad Request` utan förklaring.
+- **Ingen visning får gå direkt mot Eventor** (KRAV-1). Deras villkor kräver mellanlagring,
+  all trafik loggas hos dem och nyckeln kan stängas av. `api_logg`-tabellen visar vad vi
+  har belastat dem med. Klubbnyckeln är en värdehandling och hör hemma server-side.
+- **Normalprestationen är en oviktad median** (KRAV-6). WinSplits viktar med sträcklängd,
+  men sträcklängder per sträcka finns inte i någon data vi kommer åt. Avvikelsen är
+  medveten och mätt: **63 % exakt enighet med WinSplits, 84 % inom 60 sekunder**, med en
+  systematisk bias på −20 s. Ändrar du algoritmen, kör om korsvalideringen.
+- **Medianen, inte medelvärdet.** Parametersvep mot skarp data: median 63 %, medelvärde
+  46 %. Att räkna om normalprestationen utan bomsträckorna prövades och gjorde det sämre
+  (biasen slog över till +43 s).
+- **En genomgång som upptäcker nya poster medan den pågår får inte läsa listan en gång.**
+  Varje speglad tävling avslöjar klubbkamrater som inte stod på medlemslistan. Fråga
+  spegeln om nästa obehandlade varje varv (`nästaObehandlad()`), annars missas de tyst.
+- **Profilen bärs i adressen och menylänkarna byggs vid sidladdning.** Byter användaren
+  profil måste länkarna skrivas om (`sättProfil` → `uppdateraNavProfil`), annars visar
+  nästa sida fel person — och följningar sparas på fel profil.
+- **Person-id hör inte hemma i statistik.** Adresserna bär `?profil=` och `?race=`, så
+  Umami-scriptet har `data-exclude-search="true"`. Utan det byggs ett register över vilka
+  löpares profiler som tittas på.
+- **Allt från Eventor escapas innan det blir HTML.** Löparnamn är främmande data; använd
+  `esc()` i `public/gemensam.js`.
+
+### Tester
+
+`test/` kör med `node:test`, `features/` med cucumber. Enhetstesterna använder
+handkonstruerade miniklasser där PI och bommar går att räkna för hand — inte fixturer man
+måste lita på.
+
+`test/hjalptexter.test.js` kontrollerar att varje (i)-ikon har en text bakom sig **och**
+att ingen text blivit oanvänd. Lägger du en ny hjälpikon räcker det att lägga texten i
+`public/hjalptexter.js`; testet fångar om du glömmer.
+
+**Korsvalideringen är inte ett test utan ett verktyg.** Testsviten bevisar att koden gör
+vad vi tror — `tools/korsvalidera-winsplits.mjs` prövar om vi trott rätt saker, genom att
+skicka samma klass till WinSplits egen tjänst och diffa. Den har hittat två fel som
+testsviten omöjligt kunde hitta.
+
+## Data
+
+Spegeln innehåller **hela Stenungsunds OK**: 204 medlemmar genomgångna, 86 med lopp de
+senaste fem åren, plus alla motståndare i deras klasser. 266 581 resultat, 584 tävlingar,
+drygt 30 000 personer, 152 MB.
+
+Kostnaden är frontladdad och faller undan: de första trettio medlemmarna krävde 255
+tävlingshämtningar, de sista nittiofyra bara 42. Eventor har ingen endpoint för en enskild
+klass, bara för en hel tävling — men då sparas alla klasser, och nästa klubbkamrat som
+sprungit samma tävling blir gratis.
+
+`data/` är gitignorerad. Testfixturer avidentifieras före incheckning (KRAV-15).
+
+## Deployment
+
+Se `deploy/DRIFTSATTNING.md`. Kort: Docker på neomeda-nas, `http://neomeda-nas:3466` över
+Tailscale, **ingen publik exponering** eftersom spegeln bär personuppgifter om drygt
+30 000 löpare.
+
+Två fällor: **Node 24 krävs** (`node:sqlite` behöver experimentflagga i Node 22), och NAS:en
+kan inte skapa fler dockernätverk — därav `network_mode: bridge`.
+
+## Utanför omfånget
+
+- **Livelox.** API:t kräver individuellt godkännande, förbjuder konkurrerande appar och
+  exkluderar dessutom kartor och GPS-rutter. Framtida väg: användaren exporterar sin egen
+  GPX och laddar upp den.
+- **Anmälan.** Eventor har ingen skriv-endpoint för det. Systemet visar anmälningar och
+  länkar vidare.
+- **Stafetter.** Speglas men analyseras inte — kräver en egen sträckmodell.
