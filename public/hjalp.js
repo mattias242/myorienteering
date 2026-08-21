@@ -48,7 +48,25 @@ export function ritaHjälp(rot = document) {
       if (öppen) return;
       panel.hidden = false;
       knapp.setAttribute('aria-expanded', 'true');
+      hållInomSkärmen(panel);
     });
+  }
+}
+
+/**
+ * Panelen är vänsterankrad vid ikonen. Sitter ikonen långt till höger — i en
+ * nyckeltalsruta eller en tabellcell — hamnar panelen utanför skärmen på en mobil.
+ * Att täcka varje sådant läge med egna CSS-regler blir en jakt utan slut; mät i
+ * stället efter att den visats och putta in den.
+ */
+function hållInomSkärmen(panel) {
+  const marginal = 8;
+  panel.style.marginLeft = '';
+  const rect = panel.getBoundingClientRect();
+  const utanförHöger = rect.right - (window.innerWidth - marginal);
+  if (utanförHöger > 0) {
+    // Flytta vänsterut, men aldrig så långt att vänsterkanten hamnar utanför.
+    panel.style.marginLeft = `${-Math.min(utanförHöger, rect.left - marginal)}px`;
   }
 }
 

@@ -241,8 +241,8 @@ button.info:hover, button.info[aria-expanded="true"] {
 .hjalp p { margin: 0 0 0.5rem; }
 .hjalp p:last-child { margin-bottom: 0; }
 .hjalp-rubrik { display: block; margin-bottom: 0.35rem; color: var(--accent); }
-/* Nära högerkanten skulle panelen annars sticka ut ur skärmen. */
-.rad .höger .hjalp-plats .hjalp, th .hjalp { left: auto; right: 0; }
+/* Panelen hålls inom skärmen av hållInomSkärmen() i hjalp.js, som mäter efter
+   att den visats. CSS räcker inte: ikonen kan sitta var som helst i layouten. */
 
 .tom { color: var(--svag); font-size: 0.9rem; padding: 0.5rem 0; }
 .fel { color: var(--bom-stark); font-size: 0.9rem; }
