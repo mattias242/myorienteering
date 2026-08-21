@@ -44,7 +44,10 @@ export function ritaHjälp(rot = document) {
     knapp.addEventListener('click', (e) => {
       e.stopPropagation();
       const öppen = !panel.hidden;
-      stängAlla(rot);
+      // Alltid mot hela dokumentet, aldrig mot `rot`: ikoner registreras i olika
+      // omgångar (sidan först, sedan omritade block), och en stängning scopad till
+      // den egna omgången lämnar kvar paneler från de andra.
+      stängAlla();
       if (öppen) return;
       panel.hidden = false;
       knapp.setAttribute('aria-expanded', 'true');
@@ -70,9 +73,9 @@ function hållInomSkärmen(panel) {
   }
 }
 
-function stängAlla(rot = document) {
-  for (const p of rot.querySelectorAll('.hjalp')) p.hidden = true;
-  for (const k of rot.querySelectorAll('button.info')) k.setAttribute('aria-expanded', 'false');
+function stängAlla() {
+  for (const p of document.querySelectorAll('.hjalp')) p.hidden = true;
+  for (const k of document.querySelectorAll('button.info')) k.setAttribute('aria-expanded', 'false');
 }
 
 // Klick utanför och Escape stänger — annars blir en öppen panel kvar i vägen.

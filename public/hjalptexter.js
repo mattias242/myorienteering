@@ -63,12 +63,14 @@ export const HJÄLP = {
   },
 
   'litet-underlag': {
-    rubrik: 'För litet underlag',
+    // Rubriken används på två ställen: vid nyckeltalet "Analyserade" och vid varningen
+    // i tävlingsvyn. Den måste därför svara på frågan i båda lägena.
+    rubrik: 'Varför analyseras inte alla lopp?',
     text:
       'Bomanalysen jämför mot de 25 procent snabbaste på varje sträcka. I en liten klass blir ' +
       'det en eller två löpare, och då säger måttet mer om dem än om dig.\n\n' +
-      'Under tre jämförbara löpare på en sträcka visas därför ingen bomanalys alls. Hellre ' +
-      'ingen siffra än en som inte håller.',
+      'Under tre jämförbara löpare på en sträcka visas därför ingen bomanalys alls, och loppet ' +
+      'räknas inte som analyserat. Hellre ingen siffra än en som inte håller.',
   },
 
   troskel: {
