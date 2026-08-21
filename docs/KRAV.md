@@ -72,6 +72,26 @@ på felfri tid. Skäl: "vem är snabbast när ingen bommar" är en annan och oft
 belägg (till exempel "7 av 11 bommar låg på sträcka 1–3"). Skäl: ett råd utan underlag går inte
 att värdera, och orienteraren ska kunna avfärda det.
 
+## Utveckling över tid
+
+**KRAV-17.** Jag vill veta om jag blivit bättre, skilt från om banorna varit lättare.
+Systemet redovisar min utveckling som en förmågekurva över tid, med osäkerhetsband, och
+uttrycker förändringen i procent mot en tidigare tidpunkt. Skäl: dagens trendgraf visar
+normalprestation, som bara är definierad relativt den klass jag sprang den dagen. Den
+blandar därför ihop min utveckling med underlagets svårighet, och går inte att dra
+slutsatser av. Detta är den fråga orienteraren har flest gånger per säsong och den enda
+av systemets fyra grundfrågor som inget befintligt verktyg besvarar.
+
+**KRAV-18.** Sträckans svårighet skattas ur observerade tider i stället för att hämtas
+som längd. Skäl: sträcklängder finns inte i den data vi kommer åt (KRAV-6), men de
+behövs inte — det som ska jämföras är hur mycket tid en sträcka kostar. Skattningen ska
+kunna visas stämma mot verklig banlängd där den råkar vara känd.
+
+**KRAV-19.** En skattning av förmåga eller sträcksvårighet får bara redovisas när den
+vilar på tillräckligt underlag, och ska då alltid åtföljas av sin osäkerhet. Skäl: samma
+princip som KRAV-7 — hellre ingen siffra än en opålitlig, och ett mått utan osäkerhet
+inbjuder till fel slutsats.
+
 ## Integritet
 
 **KRAV-15.** Speglad data innehåller personuppgifter om andra än användaren och lämnar aldrig

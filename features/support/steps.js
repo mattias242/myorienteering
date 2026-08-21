@@ -4,6 +4,7 @@ import { readFileSync, existsSync } from 'node:fs';
 import { öppnaDb } from '../../lib/db.js';
 import { createApp } from '../../server.js';
 import { analyseraKlass } from '../../lib/analys.js';
+import { anpassaModell, utveckling } from '../../lib/modell.js';
 import { tolkaResultatListList } from '../../lib/eventor-xml.js';
 import { tolkaIofResultList } from '../../lib/iof.js';
 import { synkaProfil } from '../../lib/synk.js';
@@ -235,4 +236,87 @@ Then('felfri tid visas för varje löpare', function () {
 
 Given('ett Eventor-svar i fixturen {string}', function (fil) {
   this.lopp = tolkaResultatListList(readFileSync(new URL(fil, FIXTUR), 'utf8'));
+});
+
+// --- Utveckling över tid (KRAV-17, KRAV-18, KRAV-19) ------------------------
+
+const BANA_UTV = [120, 240, 180, 300, 210, 150];
+/** Åtta löpare med spridda nivåer. Index 0 är "Mattias" och har person-id 1. */
+const NIVÅER = [1.0, 1.05, 1.1, 0.95, 1.15, 0.9, 1.2, 1.02];
+
+function byggLopp(nyckel, datum, nivåer, { banfaktor = 1, bom = null } = {}) {
+  const resultat = nivåer.map((f, i) => {
+    const tider = BANA_UTV.map((t) => Math.round(t * banfaktor * f));
+    if (bom && bom.löpare === i) tider[bom.sträcka] += bom.sek;
+    return löpare(i + 1, i === 0 ? 'Mattias' : `Löpare ${i + 1}`, tider);
+  });
+  return { nyckel, datum, resultat };
+}
+
+Given('tre lopp där alla löpare utom {string} håller samma nivå', function (namn) {
+  this.mittNamn = namn;
+  this.mittId = 1;
+  this.sista = {};
+  this.loppserie = null;
+});
+
+Given('att {string} är {int} procent snabbare i det sista loppet', function (namn, procent) {
+  const nivåer = [...NIVÅER];
+  nivåer[0] = NIVÅER[0] * (1 - procent / 100);
+  this.sista = { nivåer };
+});
+
+Given('att banan i det sista loppet är hälften så tidskrävande', function () {
+  this.sista = { banfaktor: 0.5 };
+});
+
+Given('att {string} bommar grovt på en sträcka i det sista loppet', function (namn) {
+  this.sista = { bom: { löpare: 0, sträcka: 2, sek: 600 } };
+});
+
+Given('ett enda lopp med {int} löpare', function (antal) {
+  this.loppserie = [byggLopp('r1|k1', '2026-04-01', NIVÅER.slice(0, antal))];
+});
+
+When('modellen anpassas', function () {
+  const serie = this.loppserie ?? [
+    byggLopp('r1|k1', '2026-04-01', NIVÅER),
+    byggLopp('r2|k1', '2026-05-01', NIVÅER),
+    byggLopp('r3|k1', '2026-06-01', this.sista?.nivåer ?? NIVÅER, this.sista ?? {}),
+  ];
+  this.modell = anpassaModell(serie);
+});
+
+/** Formen i ett givet lopp för en person. Lägre form = snabbare. */
+function formI(modell, personId, nyckel) {
+  return modell.form.find((f) => f.personId === personId && f.loppNyckel === nyckel)?.form;
+}
+
+Then('har {string} förmåga förbättrats mellan första och sista loppet', function (namn) {
+  const u = utveckling(this.modell, this.mittId);
+  assert.ok(u.snabbare === true, `förväntade förbättring, fick ${u.förändringProcent} %`);
+  assert.ok(u.förändringProcent > 5, `förbättringen för liten: ${u.förändringProcent} %`);
+});
+
+Then('de övriga löparnas förmåga är i stort sett oförändrad', function () {
+  for (const id of [2, 3, 4, 5, 6, 7, 8]) {
+    const d = formI(this.modell, id, 'r3|k1') - formI(this.modell, id, 'r1|k1');
+    assert.ok(Math.abs(d) < 0.03, `löpare ${id} drev ${d}`);
+  }
+});
+
+Then('är {string} förmåga i stort sett oförändrad', function (namn) {
+  const d = formI(this.modell, this.mittId, 'r3|k1') - formI(this.modell, this.mittId, 'r1|k1');
+  assert.ok(Math.abs(d) < 0.05, `förmågan drev ${d}`);
+});
+
+Then('den sista banans skattade svårighet är lägre än den förstas', function () {
+  const summa = (nyckel) =>
+    this.modell.sträckor.filter((s) => s.loppNyckel === nyckel).reduce((a, s) => a + s.delta, 0);
+  assert.ok(summa('r3|k1') < summa('r1|k1'), 'den lättare banan borde ha lägre skattad svårighet');
+});
+
+Then('saknas förmågeskattning med motiveringen {string}', function (motivering) {
+  assert.equal(this.modell.tillräckligtUnderlag, false);
+  assert.equal(this.modell.motivering, motivering);
 });
