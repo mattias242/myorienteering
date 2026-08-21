@@ -287,3 +287,29 @@ test('en undanhållen sträcka som ingen annan sprungit får ingen gissning', ()
     'utan underlag ska ingen siffra hittas på',
   );
 });
+
+test('samma trend blir säkrare med fler lopp (Sens intervall)', () => {
+  // Identisk lutning, olika många lopp. Fler lopp ska ge ett smalare intervall.
+  const bygg = (antal) =>
+    Array.from({ length: antal }, (_, i) => {
+      const nivåer = [...FAKTORER];
+      nivåer[0] = 1.0 - i * (0.1 / (antal - 1));
+      const dag = new Date(Date.UTC(2026, 0, 1) + i * (700 / (antal - 1)) * 86400000);
+      return lopp(`r${i}|k1`, dag.toISOString().slice(0, 10), nivåer);
+    });
+
+  const få = utveckling(anpassaModell(bygg(5)), 1);
+  const många = utveckling(anpassaModell(bygg(40)), 1);
+
+  const bredd = (u) => u.intervallProcent.hög - u.intervallProcent.låg;
+  assert.ok(bredd(många) < bredd(få), `${bredd(många)} borde vara smalare än ${bredd(få)}`);
+  assert.equal(många.säkerRiktning, true, 'fyrtio lopp med jämn trend ska ge fastställd riktning');
+  assert.equal(många.snabbare, true);
+});
+
+test('intervallet omsluter den skattade förändringen', () => {
+  const m = anpassaModell(serieÅr((i) => 1.0 - i * 0.0095));
+  const u = utveckling(m, 1);
+  assert.ok(u.intervallProcent.låg <= u.förändringProcent);
+  assert.ok(u.intervallProcent.hög >= u.förändringProcent);
+});

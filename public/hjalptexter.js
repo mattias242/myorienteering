@@ -4,6 +4,23 @@
 // Ett mått ingen förstår är värre än inget mått: det inbjuder till fel slutsats.
 
 export const HJÄLP = {
+  formagekurva: {
+    rubrik: 'Blir jag bättre — eller var banorna lättare?',
+    text:
+      'Kurvan visar din **förmåga**, inte din tid. En modell anpassas över alla dina lopp ' +
+      'samtidigt och delar upp varje sträcktid i två delar: hur svår sträckan var, och hur ' +
+      'bra du gick den dagen. Sträckans svårighet skattas ur alla löpares tider, så en lätt ' +
+      'bana lyfter inte kurvan.\n\n' +
+      'Uppåt är bättre. Varje prick är ett lopp och den heldragna linjen är en glidande ' +
+      'median genom dem — enskilda lopp svänger alltid, formen syns i linjen. Har du få ' +
+      'lopp ritas i stället ett skuggat band för osäkerheten i varje enskilt lopp.\n\n' +
+      'Den streckade linjen är trenden, räknad som medianen av alla parvisa lutningar. Den ' +
+      'tål ett enstaka katastroflopp, till skillnad från en linje som anpassas till minsta ' +
+      'kvadratsumma.\n\n' +
+      'Står det **osäker riktning** spänner osäkerheten över noll: dina lopp varierar mer än ' +
+      'trenden lutar, och då går det inte att säga åt vilket håll det går. Det är ett ärligare ' +
+      'svar än en pil.',
+  },
   'felfri-diff': {
     rubrik: 'Varför växer diffen felfritt?',
     text:

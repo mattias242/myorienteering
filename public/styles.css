@@ -182,6 +182,10 @@ button.liten { padding: 0.25rem 0.55rem; font-size: 0.8rem; }
 
 .trend { display: block; width: 100%; height: 130px; }
 
+/* Svaret på "blir jag bättre?" ska gå att läsa utan att tolka kurvan. */
+.stort { font-size: 1.05rem; margin: 0 0 0.5rem; }
+.stort strong { font-size: 1.2rem; }
+
 /* Hjälpikon och förklaringspanel */
 .hjalp-plats { position: relative; display: inline-block; }
 

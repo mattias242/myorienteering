@@ -4,6 +4,7 @@ import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { analyseraKlass } from './lib/analys.js';
 import { föreslåKonkurrenter, headToHead, trend, insikter, placeringarÖverTid } from './lib/konkurrenter.js';
+import { utveckling } from './lib/modell.js';
 import { klunganalys, tidVunnenPåHängning } from './lib/klunga.js';
 import { synkaProfil, synkaAnmälningar } from './lib/synk.js';
 
@@ -136,6 +137,24 @@ export function createApp({ db, eventor = null, organisationId = null, nu = () =
         trend: trend(minaLopp(personId), klassResultatFör, personId),
         insikter: insikter(minaLopp(personId), klassResultatFör, personId),
         placeringar: placeringarÖverTid(minaLopp(personId), klassResultatFör, personId),
+      };
+    }),
+  );
+
+  // Utvecklingen läses ur modellens sparade utfall, aldrig genom att anpassa på plats.
+  // Anpassningen är ett batchjobb (tools/modellera.mjs) av samma skäl som synken är det.
+  app.get('/api/person/:id/utveckling', (req, res) =>
+    svara(res, () => {
+      const personId = Number(req.params.id);
+      const punkter = db.förmågaFör(personId);
+      const u = utveckling({ form: punkter.map((p) => ({ ...p, personId })) }, personId);
+      const körning = db.senasteModellKörning();
+      return {
+        personId,
+        ...u,
+        // Punkterna bär tävlingens namn, som utveckling() inte känner till.
+        punkter: u.punkter.map((p, i) => ({ ...p, eventNamn: punkter[i]?.eventNamn ?? null, klassNamn: punkter[i]?.klassNamn ?? null })),
+        modellKörd: körning?.tidpunkt ?? null,
       };
     }),
   );

@@ -131,33 +131,106 @@ export async function visaAktivProfil() {
 }
 
 /** Enkel linjegraf i SVG — inget bibliotek behövs för en trendkurva. */
-export function trendGraf(punkter, { högreÄrBättre = true } = {}) {
+function kvantil(sorterade, q) {
+  if (sorterade.length === 0) return 0;
+  const i = Math.min(sorterade.length - 1, Math.max(0, Math.round(q * (sorterade.length - 1))));
+  return sorterade[i];
+}
+
+/** Glidande median — visar formen utan att jämna bort en verklig svacka. */
+function glidandeMedian(värden, fönster) {
+  const halva = Math.floor(fönster / 2);
+  return värden.map((_, i) => {
+    const del = värden.slice(Math.max(0, i - halva), i + halva + 1).sort((a, b) => a - b);
+    const m = del.length >> 1;
+    return del.length % 2 ? del[m] : (del[m - 1] + del[m]) / 2;
+  });
+}
+
+/**
+ * Trendgraf över lopp.
+ *
+ * Med `x` på punkterna placeras de på en riktig tidsaxel; utan blir de jämnt fördelade.
+ *
+ * Två saker som skarp data tvingade fram: med drygt hundra lopp blir en sammanhängande
+ * linje en seismograf där ingen form går att läsa, så många punkter ritas som prickar
+ * med en glidande median genom. Och skalan sätts på kvantiler i stället för min och max
+ * — ett enda katastroflopp tryckte annars ihop alla andra lopp till ett streck.
+ */
+export function trendGraf(punkter, { högreÄrBättre = true, band = false, trendlinje = null } = {}) {
   if (punkter.length < 2) return '<p class="tom">För få lopp för en trend ännu.</p>';
   const b = 320;
   const h = 120;
-  const marginal = 6;
+  const marginal = 8;
   const värden = punkter.map((p) => p.värde);
-  const min = Math.min(...värden);
-  const max = Math.max(...värden);
+
+  const alla = band
+    ? punkter.flatMap((p) => [p.värde - (p.spann ?? 0), p.värde + (p.spann ?? 0)])
+    : värden;
+  const sorterade = [...alla].sort((a, b2) => a - b2);
+  let min = kvantil(sorterade, 0.03);
+  let max = kvantil(sorterade, 0.97);
+  if (trendlinje) {
+    min = Math.min(min, trendlinje.från.värde, trendlinje.till.värde);
+    max = Math.max(max, trendlinje.från.värde, trendlinje.till.värde);
+  }
+  const marg = (max - min) * 0.08 || 0.01;
+  min -= marg;
+  max += marg;
   const spann = max - min || 1;
 
-  const koord = (v, i) => {
-    const x = marginal + (i / (punkter.length - 1)) * (b - 2 * marginal);
-    const andel = (v - min) / spann;
-    const y = h - marginal - (högreÄrBättre ? andel : 1 - andel) * (h - 2 * marginal);
-    return [x, y];
+  const harX = punkter.every((p) => Number.isFinite(p.x));
+  const minX = harX ? Math.min(...punkter.map((p) => p.x)) : 0;
+  const maxX = harX ? Math.max(...punkter.map((p) => p.x)) : punkter.length - 1;
+  const xSpann = maxX - minX || 1;
+
+  const px = (p, i) => marginal + ((harX ? p.x - minX : i) / xSpann) * (b - 2 * marginal);
+  const py = (v) => {
+    // Värden utanför skalan klistras mot kanten i stället för att ritas utanför bilden.
+    const andel = Math.max(0, Math.min(1, (v - min) / spann));
+    return h - marginal - (högreÄrBättre ? andel : 1 - andel) * (h - 2 * marginal);
   };
 
-  const linje = punkter.map((p, i) => koord(p.värde, i).join(',')).join(' ');
+  const många = punkter.length > 25;
+
+  let bandYta = '';
+  if (band && !många) {
+    const övre = punkter.map((p, i) => `${px(p, i).toFixed(1)},${py(p.värde + (p.spann ?? 0)).toFixed(1)}`);
+    const undre = punkter
+      .map((p, i) => `${px(p, i).toFixed(1)},${py(p.värde - (p.spann ?? 0)).toFixed(1)}`)
+      .reverse();
+    bandYta = `<polygon points="${[...övre, ...undre].join(' ')}" fill="currentColor" opacity="0.12"/>`;
+  }
+
+  let linjer = '';
+  if (många) {
+    const fönster = Math.max(3, Math.min(15, Math.round(punkter.length / 10) * 2 + 1));
+    const jämn = glidandeMedian(värden, fönster);
+    const linje = punkter.map((p, i) => `${px(p, i).toFixed(1)},${py(jämn[i]).toFixed(1)}`).join(' ');
+    linjer = `<polyline points="${linje}" fill="none" stroke="currentColor" stroke-width="2" opacity="0.85"/>`;
+  } else {
+    const linje = punkter.map((p, i) => `${px(p, i).toFixed(1)},${py(p.värde).toFixed(1)}`).join(' ');
+    linjer = `<polyline points="${linje}" fill="none" stroke="currentColor" stroke-width="2" opacity="0.75"/>`;
+  }
+
   const prickar = punkter
     .map((p, i) => {
-      const [x, y] = koord(p.värde, i);
-      return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3"><title>${esc(p.etikett)}</title></circle>`;
+      const r = många ? 1.6 : 3;
+      return `<circle cx="${px(p, i).toFixed(1)}" cy="${py(p.värde).toFixed(1)}" r="${r}"><title>${esc(p.etikett)}</title></circle>`;
     })
     .join('');
 
+  let trend = '';
+  if (trendlinje) {
+    trend = `<line x1="${px({ x: trendlinje.från.x }, 0).toFixed(1)}" y1="${py(trendlinje.från.värde).toFixed(1)}"
+      x2="${px({ x: trendlinje.till.x }, punkter.length - 1).toFixed(1)}" y2="${py(trendlinje.till.värde).toFixed(1)}"
+      stroke="currentColor" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.5"/>`;
+  }
+
   return `<svg class="trend" viewBox="0 0 ${b} ${h}" preserveAspectRatio="none" role="img">
-    <polyline points="${linje}" fill="none" stroke="currentColor" stroke-width="2" opacity="0.75"/>
-    <g fill="currentColor">${prickar}</g>
+    ${bandYta}
+    ${linjer}
+    ${trend}
+    <g fill="currentColor" opacity="${många ? 0.45 : 1}">${prickar}</g>
   </svg>`;
 }

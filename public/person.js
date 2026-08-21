@@ -11,7 +11,11 @@ if (!profil) {
   q('#nyckeltal').innerHTML = '<p class="tom">Välj en profil på startsidan först.</p>';
 } else {
   try {
-    const data = await hämta(`/api/person/${profil}/trend`);
+    const [data, utv] = await Promise.all([
+      hämta(`/api/person/${profil}/trend`),
+      hämta(`/api/person/${profil}/utveckling`),
+    ]);
+    ritaUtveckling(utv);
     ritaNyckeltal(data);
     ritaInsikter(data.insikter);
     ritaPlaceringar(data.placeringar.fördelning, data.placeringar.antalSträckor);
@@ -20,6 +24,66 @@ if (!profil) {
   } catch (fel) {
     q('#nyckeltal').innerHTML = `<p class="fel">Kunde inte hämta: ${esc(fel.message)}</p>`;
   }
+}
+
+/**
+ * Förmågekurvan (KRAV-17). Uppåt är bättre — modellen räknar i logaritmerad tid där
+ * lägre är snabbare, så tecknet vänds här och inte i modellen.
+ */
+function ritaUtveckling(u) {
+  const mål = q('#utveckling');
+  if (!u.punkter || u.punkter.length === 0) {
+    mål.innerHTML =
+      '<p class="tom">Ingen förmågekurva ännu. Kurvan byggs av ett nattligt jobb ' +
+      'som väger dina lopp mot varandra.</p>';
+    return;
+  }
+
+  const punkter = u.punkter.map((p) => ({
+    x: p.dag,
+    värde: p.nivå,
+    spann: p.osäkerhet ?? 0,
+    etikett: `${p.datum} ${p.eventNamn ?? ''} ${p.klassNamn ?? ''}`.trim(),
+  }));
+
+  // Rubriken svarar på frågan i klartext, eller säger rakt ut att den inte går att svara på.
+  let rubrik;
+  if (u.motivering) {
+    rubrik = `<p class="tom">${esc(u.motivering)} — kurvan visas ändå.</p>`;
+  } else if (!u.säkerRiktning) {
+    rubrik =
+      `<p class="svag">Dina lopp varierar mer än trenden lutar. <strong>Riktningen går ` +
+      `inte att fastställa</strong> på ${u.span.antalLopp} lopp.</p>`;
+  } else {
+    const takt = u.perÅrProcent === null ? null : `${Math.abs(u.perÅrProcent).toFixed(1)} % per år`;
+    const ord = u.snabbare ? 'snabbare' : 'långsammare';
+    rubrik =
+      `<p class="stort">Du är <strong>${Math.abs(u.förändringProcent).toFixed(1)} % ${ord}</strong> ` +
+      `än när mätningen börjar${takt ? ` — ${takt}` : ''}.</p>`;
+  }
+
+  const trendlinje =
+    u.motivering || punkter.length < 2
+      ? null
+      : (() => {
+          // Trenden ritas från modellens lutning, inte från första och sista punkten.
+          const x1 = punkter[0].x;
+          const x2 = punkter.at(-1).x;
+          const mitt = punkter.reduce((a, p) => a + p.värde, 0) / punkter.length;
+          // Tillbaka till log-skala. Kurvan ritar `nivå` = −form, så en förbättring
+          // (positiv procent) ska luta UPPÅT: låg vänsterände, hög högerände.
+          const total = -Math.log(1 - u.förändringProcent / 100);
+          return {
+            från: { x: x1, värde: mitt - total / 2 },
+            till: { x: x2, värde: mitt + total / 2 },
+          };
+        })();
+
+  const spanText = u.span
+    ? `<p class="svag" style="font-size:0.8rem">${u.span.antalLopp} lopp, ${u.span.från} till ${u.span.till}.</p>`
+    : `<p class="svag" style="font-size:0.8rem">${u.punkter.length} lopp.</p>`;
+
+  mål.innerHTML = `${rubrik}${trendGraf(punkter, { band: true, trendlinje })}${spanText}`;
 }
 
 function ritaNyckeltal({ trend, insikter }) {
