@@ -1,6 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { föreslåKonkurrenter, headToHead, trend, insikter, konkurrentprofiler } from '../lib/konkurrenter.js';
+import {
+  föreslåKonkurrenter,
+  headToHead,
+  trend,
+  insikter,
+  konkurrentprofiler,
+  analyseradeLopp,
+} from '../lib/konkurrenter.js';
 
 const NU = new Date('2026-08-21');
 
@@ -70,7 +77,7 @@ test('trenden ger ett värde per lopp, äldst först', () => {
     { raceId: 2, klassId: 1, personId: 1, datum: '2026-06-01', eventNamn: 'B', klassNamn: 'H45' },
     { raceId: 1, klassId: 1, personId: 1, datum: '2026-05-01', eventNamn: 'A', klassNamn: 'H45' },
   ];
-  const t = trend(lopp, () => klassMed([100, 200, 150, 300, 250]), 1);
+  const t = trend(analyseradeLopp(lopp, () => klassMed([100, 200, 150, 300, 250]), 1));
   assert.equal(t.length, 2);
   assert.equal(t[0].eventNamn, 'A');
   assert.ok(t[0].piNormal > 0);
@@ -86,7 +93,7 @@ test('tidiga bommar ger insikt om startrutin', () => {
     eventNamn: `Tävling ${i + 1}`,
   }));
   // Bom på sträcka 1 av 5 i varje lopp.
-  const t = insikter(lopp, () => klassMed([100 + 150, 200, 150, 300, 250]), 1);
+  const t = insikter(analyseradeLopp(lopp, () => klassMed([100 + 150, 200, 150, 300, 250]), 1));
 
   assert.ok(t.analyseradeLopp >= 3);
   const tidig = t.insikter.find((i) => i.rubrik.includes('tidigt'));
@@ -102,14 +109,14 @@ test('den som löper rent får veta det i stället för ett påhittat fel', () =
     personId: 1,
     datum: `2026-0${i + 3}-01`,
   }));
-  const t = insikter(lopp, () => klassMed([100, 200, 150, 300, 250]), 1);
+  const t = insikter(analyseradeLopp(lopp, () => klassMed([100, 200, 150, 300, 250]), 1));
   assert.equal(t.antalBommar, 0);
   assert.deepEqual(t.insikter, [], 'utan bommar finns inget mönster att uttala sig om');
 });
 
 test('för få lopp ger inga insikter', () => {
   const lopp = [{ raceId: 1, klassId: 1, personId: 1, datum: '2026-05-01' }];
-  const t = insikter(lopp, () => klassMed([250, 200, 150, 300, 250]), 1);
+  const t = insikter(analyseradeLopp(lopp, () => klassMed([250, 200, 150, 300, 250]), 1));
   assert.deepEqual(t.insikter, []);
 });
 

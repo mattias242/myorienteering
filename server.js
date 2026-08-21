@@ -10,6 +10,7 @@ import {
   insikter,
   placeringarÖverTid,
   konkurrentprofiler,
+  analyseradeLopp,
 } from './lib/konkurrenter.js';
 import { utveckling } from './lib/modell.js';
 import { klunganalys, tidVunnenPåHängning } from './lib/klunga.js';
@@ -152,11 +153,14 @@ export function createApp({ db, eventor = null, organisationId = null, nu = () =
   app.get('/api/person/:id/trend', (req, res) =>
     svara(res, () => {
       const personId = Number(req.params.id);
+      // En genomgång, tre svar. Tidigare gjorde varje funktion sin egen — samma
+      // klassanalys tre gånger per lopp, och 1,3 sekunder för en profil med 153 lopp.
+      const analyserade = analyseradeLopp(minaLopp(personId), klassResultatFör, personId);
       return {
         personId,
-        trend: trend(minaLopp(personId), klassResultatFör, personId),
-        insikter: insikter(minaLopp(personId), klassResultatFör, personId),
-        placeringar: placeringarÖverTid(minaLopp(personId), klassResultatFör, personId),
+        trend: trend(analyserade),
+        insikter: insikter(analyserade),
+        placeringar: placeringarÖverTid(analyserade),
       };
     }),
   );

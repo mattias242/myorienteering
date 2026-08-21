@@ -337,3 +337,81 @@ export function bubbelGraf(bubblor) {
     `${punkter}</svg>`
   );
 }
+
+// --- Förhämtning ------------------------------------------------------------
+//
+// Sidorna är fyra vanliga dokument, inte en SPA. Det som gör ett sidbyte
+// hackigt är inte navigeringen utan väntan på API:t — "Min utveckling" räknar
+// om varje lopp i spegeln. Genom att hämta svaret i bakgrunden medan man ändå
+// tittar på startsidan är det redan på plats när man klickar.
+//
+// sessionStorage och inte en variabel: en vanlig navigering slänger allt
+// JS-minne. Lagringen är per flik och försvinner när fliken stängs.
+
+const CACHE_PREFIX = 'myo:cache:';
+
+/** Så länge ett förhämtat svar får användas. Synk och följ/avfölj tömmer cachen ändå. */
+export const FÖRHÄMTNING_SEK = 180;
+
+/** Läser ett sparat svar som är yngre än maxÅlderSek. Returnerar null annars. */
+function läsCache(url, maxÅlderSek) {
+  try {
+    const rå = sessionStorage.getItem(CACHE_PREFIX + url);
+    if (!rå) return null;
+    const { tid, data } = JSON.parse(rå);
+    return Date.now() - tid < maxÅlderSek * 1000 ? data : null;
+  } catch {
+    // Privat läge, full kvot eller trasig post — cachen är en bekvämlighet.
+    return null;
+  }
+}
+
+function skrivCache(url, data) {
+  try {
+    sessionStorage.setItem(CACHE_PREFIX + url, JSON.stringify({ tid: Date.now(), data }));
+  } catch {
+    /* full kvot: strunta i det, nästa sida hämtar som vanligt */
+  }
+}
+
+/** Tömmer förhämtningen. Måste köras efter en synk, annars visas gamla siffror. */
+export function glömFörhämtat() {
+  try {
+    for (const nyckel of Object.keys(sessionStorage)) {
+      if (nyckel.startsWith(CACHE_PREFIX)) sessionStorage.removeItem(nyckel);
+    }
+  } catch {
+    /* ingen sessionStorage att tömma */
+  }
+}
+
+/**
+ * Hämtar adresserna i bakgrunden när webbläsaren ändå är sysslolös, så att
+ * nästa sida har svaret färdigt. Fel ignoreras med flit — en förhämtning som
+ * misslyckas ska inte synas någonstans, sidan hämtar då som vanligt.
+ */
+export function förhämta(urlar) {
+  const kör = () => {
+    for (const url of urlar) {
+      if (läsCache(url, FÖRHÄMTNING_SEK)) continue;
+      fetch(url)
+        .then((svar) => (svar.ok ? svar.json() : null))
+        .then((data) => data && skrivCache(url, data))
+        .catch(() => {});
+    }
+  };
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(kör, { timeout: 2000 });
+  else setTimeout(kör, 300);
+}
+
+/**
+ * Som hämta(), men tar ett förhämtat svar om det finns och är färskt.
+ * Faller tillbaka på ett riktigt anrop annars — anroparen märker ingen skillnad.
+ */
+export async function hämtaFörhämtat(url) {
+  const sparat = läsCache(url, FÖRHÄMTNING_SEK);
+  if (sparat) return sparat;
+  const data = await hämta(url);
+  skrivCache(url, data);
+  return data;
+}

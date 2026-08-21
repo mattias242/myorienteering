@@ -1,4 +1,15 @@
-import { q, esc, hämta, formateraTid, statusText, aktivProfil, sättProfil, ritaHuvud } from './gemensam.js';
+import {
+  q,
+  esc,
+  hämta,
+  formateraTid,
+  statusText,
+  aktivProfil,
+  sättProfil,
+  ritaHuvud,
+  förhämta,
+  glömFörhämtat,
+} from './gemensam.js';
 import { ritaHjälp } from './hjalp.js';
 
 ritaHuvud('Översikt', 'index.html');
@@ -77,18 +88,31 @@ async function ladda() {
     const data = await hämta(`/api/dashboard?profil=${profil}`);
     ritaKommande(data.kommande);
     ritaSenaste(data.senaste, profil);
+    // Startsidan är billig, de andra två är dyra. Hämta dem medan användaren
+    // ändå läser här, så att sidbytet inte möts av "Laddar…".
+    förhämta([
+      `/api/person/${profil}/trend`,
+      `/api/person/${profil}/utveckling`,
+      `/api/foljer?profil=${profil}&distans=`,
+    ]);
   } catch (fel) {
     q('#senaste').innerHTML = `<p class="fel">Kunde inte hämta: ${esc(fel.message)}</p>`;
   }
 }
 
-profilval.addEventListener('change', ladda);
+profilval.addEventListener('change', () => {
+  // Förhämtningen gäller den profil som var vald när den gjordes.
+  glömFörhämtat();
+  return ladda();
+});
 
 q('#synka').addEventListener('click', async () => {
   const knapp = q('#synka');
   const besked = q('#synkbesked');
   knapp.disabled = true;
   besked.textContent = 'Synkar mot Eventor…';
+  // Spegeln ändras — allt förhämtat är i samma stund föråldrat.
+  glömFörhämtat();
   try {
     const svar = await hämta('/api/synk', { method: 'POST' });
     const lopp = svar.profiler.reduce((a, p) => a + p.lopp, 0);

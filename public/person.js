@@ -1,4 +1,14 @@
-import { q, esc, hämta, formateraTid, aktivProfil, ritaHuvud, trendGraf, visaAktivProfil } from './gemensam.js';
+import {
+  q,
+  esc,
+  hämta,
+  hämtaFörhämtat,
+  formateraTid,
+  aktivProfil,
+  ritaHuvud,
+  trendGraf,
+  visaAktivProfil,
+} from './gemensam.js';
 import { ritaHjälp } from './hjalp.js';
 
 ritaHuvud('Min utveckling', 'person.html');
@@ -12,8 +22,8 @@ if (!profil) {
 } else {
   try {
     const [data, utv] = await Promise.all([
-      hämta(`/api/person/${profil}/trend`),
-      hämta(`/api/person/${profil}/utveckling`),
+      hämtaFörhämtat(`/api/person/${profil}/trend`),
+      hämtaFörhämtat(`/api/person/${profil}/utveckling`),
     ]);
     ritaUtveckling(utv);
     ritaNyckeltal(data);

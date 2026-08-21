@@ -2,6 +2,8 @@ import {
   q,
   esc,
   hämta,
+  hämtaFörhämtat,
+  glömFörhämtat,
   formateraDiff,
   aktivProfil,
   ritaHuvud,
@@ -34,7 +36,7 @@ async function ladda() {
   }
   ritaDistansval();
   try {
-    const data = await hämta(`/api/foljer?profil=${profil}&distans=${valdDistans}`);
+    const data = await hämtaFörhämtat(`/api/foljer?profil=${profil}&distans=${valdDistans}`);
     ritaFöljda(data.följda);
     ritaFörslag(data.förslag);
     ritaBubblor(data.bubblor);
@@ -173,6 +175,7 @@ document.addEventListener('click', async (e) => {
   }
 
   if (knapp.dataset.folj) {
+    glömFörhämtat();
     await hämta('/api/foljer', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -180,6 +183,7 @@ document.addEventListener('click', async (e) => {
     });
     await ladda();
   } else if (knapp.dataset.avfolj) {
+    glömFörhämtat();
     await hämta('/api/foljer', {
       method: 'DELETE',
       headers: { 'Content-Type': 'application/json' },

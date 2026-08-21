@@ -134,6 +134,14 @@ startar den på port 0. Env läses bara i `index.js`.
   inte alls. `tools/gallra.mjs` torrkör som standard och vägrar helt om det inte finns
   någon profil — utan profiler är "klasser en profil sprungit" tomt, och gallringen
   skulle radera hela spegeln.
+- **Räkna klassanalysen en gång per lopp, inte en gång per konsument.** `trend`,
+  `insikter` och `placeringarÖverTid` gjorde var sin identisk genomgång av samma lopp.
+  På en profil med 153 lopp blev det 459 `analyseraKlass` för en sidladdning och 1,3 s
+  svarstid på NAS:en. Genomgången ligger i `analyseradeLopp()`; de tre tar utfallet.
+  Lägger du till en fjärde konsument, låt den ta samma utfall.
+- **Förhämtningen måste tömmas när underlaget ändras.** `glömFörhämtat()` körs vid synk,
+  profilbyte och följ/avfölj. Utan det visar nästa sida siffror från före ändringen, och
+  felet ser ut som att skrivningen inte gick igenom.
 - **Inga externa resurser i gränssnittet utom Umami.** Typsnitten ligger i
   `public/fonts/` och är hämtade en gång, inte länkade till Google vid körning: spegeln bär
   personuppgifter om drygt 30 000 löpare, och en typsnittshämtning berättar för tredje part
