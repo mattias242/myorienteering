@@ -244,6 +244,18 @@ button.info:hover, button.info[aria-expanded="true"] {
 /* Panelen hålls inom skärmen av hållInomSkärmen() i hjalp.js, som mäter efter
    att den visats. CSS räcker inte: ikonen kan sitta var som helst i layouten. */
 
+/* Placeringsfördelning: en staplad stapel där bredden är antalet sträckor. */
+.staplar { display: flex; height: 1.6rem; border-radius: 6px; overflow: hidden; }
+.stapel { min-width: 3px; }
+.stapel-legend { display: flex; flex-wrap: wrap; gap: 0.5rem 0.9rem; margin-top: 0.5rem; font-size: 0.78rem; color: var(--svag); }
+.stapel-legend i { display: inline-block; width: 0.6rem; height: 0.6rem; border-radius: 2px; margin-right: 0.3rem; }
+
+details.utan-bommar { margin-top: 0.8rem; }
+details.utan-bommar summary { cursor: pointer; font-size: 0.85rem; color: var(--accent); font-weight: 600; padding: 0.3rem 0; }
+
+table.strackor tfoot td { border-top: 2px solid var(--ram); font-size: 0.75rem; color: var(--svag); }
+table.strackor tfoot .namn { font-weight: 600; }
+
 .tom { color: var(--svag); font-size: 0.9rem; padding: 0.5rem 0; }
 .fel { color: var(--bom-stark); font-size: 0.9rem; }
 .marke { font-size: 0.7rem; background: var(--accent-svag); color: var(--accent); padding: 0.1rem 0.4rem; border-radius: 999px; }

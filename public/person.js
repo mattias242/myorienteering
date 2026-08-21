@@ -14,6 +14,7 @@ if (!profil) {
     const data = await hämta(`/api/person/${profil}/trend`);
     ritaNyckeltal(data);
     ritaInsikter(data.insikter);
+    ritaPlaceringar(data.placeringar.fördelning, data.placeringar.antalSträckor);
     ritaGraf(data.trend);
     ritaLopp(data.trend);
   } catch (fel) {
@@ -82,6 +83,38 @@ function ritaInsikter(data) {
       </div>`,
     )
     .join('');
+}
+
+/**
+ * Sträckplaceringar summerade över säsongen. En löpare med många sträckor på plats
+ * 2–3 men aldrig 1 har en helt annan profil än en med både ettor och bottennapp —
+ * och den skillnaden syns inte i någon sluttid.
+ */
+function ritaPlaceringar(fördelning, antalSträckor) {
+  if (!antalSträckor) {
+    q('#placeringar').innerHTML = '<p class="tom">Inga analyserade sträckor ännu.</p>';
+    return;
+  }
+  const färger = ['#c8452e', '#2f6fb0', '#3f8f52', '#c98a1e', '#4c9aa8', '#8a8a84'];
+  const rader = Object.entries(fördelning).filter(([, n]) => n > 0);
+
+  q('#placeringar').innerHTML =
+    `<div class="staplar">` +
+    rader
+      .map(
+        ([etikett, n], i) =>
+          `<div class="stapel" style="flex:${n};background:${färger[i % färger.length]}"
+             title="${esc(etikett)}: ${n} sträckor"></div>`,
+      )
+      .join('') +
+    `</div><div class="stapel-legend">` +
+    rader
+      .map(
+        ([etikett, n], i) =>
+          `<span><i style="background:${färger[i % färger.length]}"></i>${esc(etikett)}: ${n}</span>`,
+      )
+      .join('') +
+    `</div><p class="svag" style="font-size:0.8rem;margin:0.5rem 0 0">${antalSträckor} analyserade sträckor.</p>`;
 }
 
 function ritaGraf(trend) {

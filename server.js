@@ -3,7 +3,7 @@
 import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { analyseraKlass } from './lib/analys.js';
-import { föreslåKonkurrenter, headToHead, trend, insikter } from './lib/konkurrenter.js';
+import { föreslåKonkurrenter, headToHead, trend, insikter, placeringarÖverTid } from './lib/konkurrenter.js';
 import { synkaProfil, synkaAnmälningar } from './lib/synk.js';
 
 const PUBLIC = fileURLToPath(new URL('./public/', import.meta.url));
@@ -111,6 +111,7 @@ export function createApp({ db, eventor = null, organisationId = null, nu = () =
         personId,
         trend: trend(minaLopp(personId), klassResultatFör, personId),
         insikter: insikter(minaLopp(personId), klassResultatFör, personId),
+        placeringar: placeringarÖverTid(minaLopp(personId), klassResultatFör, personId),
       };
     }),
   );

@@ -42,12 +42,30 @@ function rita(data) {
   const mall = data.löpare.reduce((a, l) => (l.sträckor.length > a.sträckor.length ? l : a), data.löpare[0]);
   const kolumner = mall.sträckor.map((s) => ({ nyckel: s.nyckel, kod: s.kontrollkod, ordning: s.ordning }));
 
+  const perSträcka = new Map((data.sträckor ?? []).map((s) => [s.nyckel, s]));
+
   const huvud = `<thead><tr>
       <th class="namn">Namn</th>
       <th>Tid</th>
       <th>Felfri</th>
       ${kolumner.map((k, i) => `<th>${i + 1}<br><span class="svag">${esc(k.kod)}</span></th>`).join('')}
     </tr></thead>`;
+
+  // Hur många bommade på varje sträcka? Det är skillnaden mellan "jag var dålig"
+  // och "kontrollen var svår" — och den skillnaden syns inte i den egna raden.
+  const fot = `<tfoot><tr>
+      <td class="namn">Bommade i klassen <span data-hjalp="stracksvarighet"></span></td>
+      <td colspan="2"></td>
+      ${kolumner
+        .map((k) => {
+          const s = perSträcka.get(k.nyckel);
+          if (!s || !s.antalLöpare) return '<td class="svag">–</td>';
+          const andel = s.andelBommar ?? 0;
+          const klass = andel >= 0.4 ? 'bom' : '';
+          return `<td class="${klass}">${s.antalBommar}/${s.antalLöpare}</td>`;
+        })
+        .join('')}
+    </tr></tfoot>`;
 
   const kroppar = data.löpare
     .map((l) => {
@@ -88,10 +106,32 @@ function rita(data) {
         <span data-hjalp="idealtid"></span></p>`
     : '';
 
+  // Hur hade det gått om ingen bommat? Ofta en helt annan resultatlista.
+  const utan = (data.utanBommar ?? []).slice(0, 10);
+  const utanLista = utan.length
+    ? `<details class="utan-bommar"><summary>Resultat utan bommar
+         <span data-hjalp="utan-bommar"></span></summary>` +
+      utan
+        .map(
+          (l) => `<div class="rad">
+            <div><div class="titel">${l.placeringUtanBommar}. ${esc(l.namn)}${
+              l.ärProfil ? ' <span class="marke">du</span>' : ''
+            }</div>
+            <div class="under">faktiskt ${l.placering ?? '–'} · ${
+              l.tidsförlustSek ? `<span class="bomtext">${formateraTid(l.tidsförlustSek)} bommat</span>` : 'inga bommar'
+            }</div></div>
+            <div class="höger siffra">${formateraTid(l.felfriTidSek)}</div>
+          </div>`,
+        )
+        .join('') +
+      '</details>'
+    : '';
+
   q('#tabell').innerHTML =
     varning +
-    `<div class="tabellhölje"><table class="strackor">${huvud}<tbody>${kroppar}</tbody></table></div>` +
-    ideal;
+    `<div class="tabellhölje"><table class="strackor">${huvud}<tbody>${kroppar}</tbody>${fot}</table></div>` +
+    ideal +
+    utanLista;
   ritaHjälp(q('#tabell'));
 }
 

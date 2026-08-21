@@ -73,6 +73,34 @@ export const HJÄLP = {
       'räknas inte som analyserat. Hellre ingen siffra än en som inte håller.',
   },
 
+  placeringsfordelning: {
+    rubrik: 'Sträckplaceringar',
+    text:
+      'Alla dina analyserade sträckor fördelade på vilken placering de gav i klassen. ' +
+      'Profilen säger något en sluttid aldrig gör.\n\n' +
+      'Många sträckor på plats 2–3 men aldrig 1 är en jämn löpare som saknar det översta ' +
+      'steget. Både ettor och bottennapp är en ojämn löpare — där finns mer att hämta i ' +
+      'tekniken än i farten.',
+  },
+
+  stracksvarighet: {
+    rubrik: 'Bommade i klassen',
+    text:
+      'Hur många av löparna som klassades som bom på just den sträckan. Det avgör hur du ska ' +
+      'läsa din egen bom.\n\n' +
+      'Tappade du 1:20 där nio av tretton också tappade, var kontrollen svår. Var du ensam om ' +
+      'det, var det ditt vägval. Samma siffra i din rad betyder helt olika saker i de två fallen.',
+  },
+
+  'utan-bommar': {
+    rubrik: 'Resultat utan bommar',
+    text:
+      'Klassens resultatlista omräknad på allas felfria tid, alltså som om ingen hade bommat. ' +
+      'Visar vad som satt i tekniken och vad som satt i farten.\n\n' +
+      'Flyttar du dig långt uppåt i den här listan ligger din vinst i att bomma mindre. Står du ' +
+      'still ligger den i löpstyrka och fart.',
+  },
+
   troskel: {
     rubrik: 'Bomgränsen',
     text:
