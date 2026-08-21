@@ -1,0 +1,27 @@
+services:
+  myorienteering:
+    build: .
+    container_name: myorienteering
+    restart: unless-stopped
+    # NAS:en har 33 dockernätverk och får slut på adresspooler om varje projekt
+    # skapar ett eget. Tjänsten behöver ingen egen isolering — den pratar bara
+    # med omvärlden via sin port — så den delar standardbryggan.
+    network_mode: bridge
+    # Endast LAN och Tailscale — spegeln innehåller personuppgifter om drygt
+    # 30 000 löpare och ska inte nås utifrån (KRAV-15). Ingen reverse proxy.
+    ports:
+      - "3466:3457"
+    environment:
+      TZ: Europe/Stockholm
+      DATA_DIR: /data
+      PORT: 3457
+      EVENTOR_API_KEY: ${EVENTOR_API_KEY}
+      EVENTOR_ORGANISATION: ${EVENTOR_ORGANISATION:-361}
+      MYO_PROFILER: ${MYO_PROFILER:-}
+    volumes:
+      - ./data:/data
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
