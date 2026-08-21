@@ -83,6 +83,20 @@ export const HJÄLP = {
       'tekniken än i farten.',
   },
 
+  klunga: {
+    rubrik: 'Drag och häng',
+    text:
+      'Hur stor del av banan du sprang tillsammans med någon annan. **Drog** betyder att du ' +
+      'låg strax före och gjorde jobbet; **hängde** att du låg strax bakom.\n\n' +
+      'Räknas ur stämplingstiderna: inom sju sekunder räknas det som full klunga, sedan ' +
+      'avtar det linjärt till noll vid tjugo sekunder. Ligger du mitt i ett tåg räknas du ' +
+      'som hängande, inte dragande — den som leder gör jobbet.\n\n' +
+      'Frågan den besvarar är obekväm men nyttig: sprang du ditt eget lopp? Ett högt ' +
+      'hängindex betyder att du tränade löpning den dagen, inte orientering.\n\n' +
+      'Vid tilldelade starttider bygger analysen på att alla startade på sin tid. Vad som ' +
+      'hände mellan kontrollerna är okänt, så tolka enskilda sträckor försiktigt.',
+  },
+
   stracksvarighet: {
     rubrik: 'Bommade i klassen',
     text:

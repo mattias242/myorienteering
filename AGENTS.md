@@ -48,6 +48,7 @@ IOF XML-fil ──┘                       ↑ läser bara spegeln      └ lib
 | `lib/eventor-xml.js` | Eventors eget XML-format |
 | `lib/iof.js` | IOF XML 3.0 (MeOS, OLA, WinSplits) |
 | `lib/synk.js` | synkjobb och filimport |
+| `lib/klunga.js` | drag- och hängindex, tid vunnen på hängning |
 | `lib/konkurrenter.js` | förslag, head-to-head, trend, insikter |
 | `lib/winsplits-facit.js` | korsvalidering mot WinSplits egen analys |
 | `lib/tid.js` | tidsparsning och formatering |
@@ -102,6 +103,16 @@ startar den på port 0. Env läses bara i `index.js`.
   löpares profiler som tittas på.
 - **Allt från Eventor escapas innan det blir HTML.** Löparnamn är främmande data; använd
   `esc()` i `public/gemensam.js`.
+- **71 % av starttiderna är tilldelade, inte verkliga.** Ligger starttiden på hel minut är
+  den lottad; sekunder betyder stämplande start. Det följer tävlingstyp — Veteran-OL har
+  verklig start, mästerskap har lottad. Klunganalysen är exakt på de förra och bygger på
+  antagandet "startade i tid" på de senare, vilket vyn måste säga ut.
+- **Klunganalysens teckenkonvention:** `d = motpartens klockslag − mitt`. Positivt betyder
+  att jag ligger *före*. Kastar man om det byter drag och häng plats, och felet syns inte
+  i småklasser där alla ändå får noll.
+- **WinSplits publicerade räkneexempel för hängindex innehåller ett räknefel** — de skriver
+  `(69+100)/2 = 34,5`, vilket blir 84,5. Reglerna är entydiga, exemplet är det inte; använd
+  det inte som facit.
 
 ### Tester
 

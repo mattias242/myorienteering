@@ -4,6 +4,7 @@ import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { analyseraKlass } from './lib/analys.js';
 import { föreslåKonkurrenter, headToHead, trend, insikter, placeringarÖverTid } from './lib/konkurrenter.js';
+import { klunganalys, tidVunnenPåHängning } from './lib/klunga.js';
 import { synkaProfil, synkaAnmälningar } from './lib/synk.js';
 
 const PUBLIC = fileURLToPath(new URL('./public/', import.meta.url));
@@ -90,16 +91,39 @@ export function createApp({ db, eventor = null, organisationId = null, nu = () =
       const profiler = db.profiler().map((p) => p.personId);
       const följda = new Set(profiler.flatMap((p) => db.följda(p).map((f) => f.personId)));
 
+      // Klunganalysen kräver absoluta klockslag och är därför en egen körning.
+      const klunga = klunganalys(klass);
+      const referens = new Map(analys.sträckor.map((s) => [s.nyckel, s.medel25Sek]));
+      const perPerson = new Map(klunga.löpare.map((l) => [l.personId, l]));
+
+      // Tilldelade starttider ligger på hel minut. Är de flesta det bygger analysen
+      // på antagandet att alla startade på sin tid, och det ska vyn kunna säga.
+      const hela = klass.filter((r) => r.starttid?.endsWith(':00')).length;
+      const medStarttid = klass.filter((r) => r.starttid).length;
+
       return {
         ...meta,
         raceId,
         klassId,
         ...analys,
-        löpare: analys.löpare.map((l) => ({
-          ...l,
-          ärProfil: profiler.includes(l.personId),
-          ärFöljd: följda.has(l.personId),
-        })),
+        klunga: {
+          antalMätbara: klunga.antalMätbara,
+          antalUtanStarttid: klunga.antalUtanStarttid,
+          tilldeladStart: medStarttid > 0 && hela / medStarttid > 0.8,
+        },
+        löpare: analys.löpare.map((l) => {
+          const k = perPerson.get(l.personId);
+          return {
+            ...l,
+            ärProfil: profiler.includes(l.personId),
+            ärFöljd: följda.has(l.personId),
+            dragIndex: k?.dragIndex ?? null,
+            hängIndex: k?.hängIndex ?? null,
+            klungIndex: k?.klungIndex ?? null,
+            klungSträckor: k?.sträckor ?? [],
+            tidVunnenPåHängning: k?.mätbar ? tidVunnenPåHängning(k, referens) : null,
+          };
+        }),
       };
     }),
   );

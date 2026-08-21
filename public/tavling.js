@@ -85,9 +85,16 @@ function rita(data) {
         .join('');
 
       const bomsammanfattning = l.antalBommar > 0 ? ` <span class="bomtext">${l.antalBommar} bom</span>` : '';
+      // Klungindex bara när det finns något att rapportera — de flesta springer ensamma.
+      const klunga =
+        l.klungIndex > 5
+          ? ` <span class="klunga-marke" title="drag ${l.dragIndex} %, häng ${l.hängIndex} %">${
+              l.hängIndex > l.dragIndex ? 'hängde' : 'drog'
+            } ${Math.round(l.klungIndex)} %</span>`
+          : '';
       return `<tr class="${klasser}">
         <td class="namn">${esc(l.namn)}${l.ärProfil ? ' <span class="marke">du</span>' : ''}
-          <div class="under svag">${esc(l.organisation ?? '')}${bomsammanfattning}</div></td>
+          <div class="under svag">${esc(l.organisation ?? '')}${bomsammanfattning}${klunga}</div></td>
         <td>${status ? `<span class="svag">${esc(status)}</span>` : formateraTid(l.tidSek)}
           <span class="plac">(${l.placering ?? '–'})</span></td>
         <td>${l.felfriTidSek ? formateraTid(l.felfriTidSek) : '<span class="svag">–</span>'}</td>
@@ -104,6 +111,17 @@ function rita(data) {
   const ideal = data.idealtidSek
     ? `<p class="svag" style="font-size:0.8rem">Idealtid: ${formateraTid(data.idealtidSek)}
         <span data-hjalp="idealtid"></span></p>`
+    : '';
+
+  const k = data.klunga ?? {};
+  const klungNot = k.antalMätbara
+    ? `<p class="svag" style="font-size:0.8rem;margin:0.2rem 0 0">Klunganalys på ${
+        k.antalMätbara
+      } löpare <span data-hjalp="klunga"></span>${
+        k.tilldeladStart
+          ? ' · <em>tilldelade starttider — bygger på att alla startade på sin tid</em>'
+          : ''
+      }</p>`
     : '';
 
   // Hur hade det gått om ingen bommat? Ofta en helt annan resultatlista.
@@ -131,6 +149,7 @@ function rita(data) {
     varning +
     `<div class="tabellhölje"><table class="strackor">${huvud}<tbody>${kroppar}</tbody>${fot}</table></div>` +
     ideal +
+    klungNot +
     utanLista;
   ritaHjälp(q('#tabell'));
 }

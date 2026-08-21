@@ -261,3 +261,5 @@ table.strackor tfoot .namn { font-weight: 600; }
 .marke { font-size: 0.7rem; background: var(--accent-svag); color: var(--accent); padding: 0.1rem 0.4rem; border-radius: 999px; }
 .marke:empty { display: none; }
 header h1 .marke { font-weight: 600; vertical-align: middle; margin-left: 0.35rem; }
+
+.klunga-marke { color: var(--accent); font-weight: 600; }
