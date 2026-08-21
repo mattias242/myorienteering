@@ -155,3 +155,82 @@ test('api-anrop loggas så vi själva kan se vår trafik', () => {
   assert.equal(db.apiLogg()[0].endpoint, '/entries');
   db.stäng();
 });
+
+// --- Modellens utfall (KRAV-17, KRAV-18) ------------------------------------
+
+test('bara klasser där en profil sprungit tas med i modelleringen', () => {
+  const db = nyDb();
+  db.sparaLopp(LOPP);
+  // Utan profil finns ingen anledning att modellera klassen alls.
+  assert.equal(db.klasserAttModellera({ minLöpare: 2 }).length, 0);
+
+  db.sparaProfil(121051, 'Mattias');
+  const klasser = db.klasserAttModellera({ minLöpare: 2 });
+  assert.equal(klasser.length, 1);
+  assert.equal(klasser[0].nyckel, '55773|661116');
+  assert.equal(klasser[0].datum, '2026-03-22');
+  db.stäng();
+});
+
+test('en klass med för få löpare faller bort', () => {
+  const db = nyDb();
+  db.sparaLopp(LOPP);
+  db.sparaProfil(121051, 'Mattias');
+  assert.equal(db.klasserAttModellera({ minLöpare: 5 }).length, 0);
+  db.stäng();
+});
+
+test('modellens utfall sparas och läses tillbaka i tidsordning', () => {
+  const db = nyDb();
+  db.sparaLopp(LOPP);
+  db.sparaProfil(121051, 'Mattias');
+
+  db.sparaModell(
+    {
+      form: [
+        { personId: 121051, loppNyckel: '55773|661116', datum: '2026-03-22', form: 0.4, antalSträckor: 9, osäkerhet: 0.05 },
+      ],
+      löpare: [{ personId: 121051, alfa: 0.35, antalLopp: 4, osäkerhet: 0.02 }],
+      sträckor: [{ loppNyckel: '55773|661116', nyckel: 'S>71', delta: 4.1, antal: 12 }],
+    },
+    { antalLopp: 1, lambda: 2, iterationer: 15, ms: 12 },
+  );
+
+  const kurva = db.förmågaFör(121051);
+  assert.equal(kurva.length, 1);
+  assert.equal(kurva[0].eventNamn, 'SAIS-trampen, medel');
+  assert.equal(kurva[0].klassNamn, 'Blå 3,0');
+  assert.equal(kurva[0].form, 0.4);
+  // Nivån är formen med omvänt tecken, så att kurvan pekar uppåt när man blir bättre.
+  assert.equal(kurva[0].nivå, -0.4);
+
+  const körning = db.senasteModellKörning();
+  assert.equal(körning.antal_löpare, 1);
+  assert.equal(körning.antal_sträckor, 1);
+  db.stäng();
+});
+
+test('en ny anpassning ersätter den förra i stället för att lägga till', () => {
+  const db = nyDb();
+  db.sparaLopp(LOPP);
+  const modell = (form) => ({
+    form: [{ personId: 121051, loppNyckel: '55773|661116', datum: '2026-03-22', form, antalSträckor: 9, osäkerhet: null }],
+    löpare: [{ personId: 121051, alfa: form, antalLopp: 1, osäkerhet: null }],
+    sträckor: [{ loppNyckel: '55773|661116', nyckel: 'S>71', delta: 4.1, antal: 12 }],
+  });
+
+  db.sparaModell(modell(0.4));
+  db.sparaModell(modell(0.2));
+
+  const kurva = db.förmågaFör(121051);
+  assert.equal(kurva.length, 1, 'gamla punkter ska inte ligga kvar');
+  assert.equal(kurva[0].form, 0.2);
+  db.stäng();
+});
+
+test('förmåga för en person utan modellutfall är tom, inte ett påhitt', () => {
+  const db = nyDb();
+  assert.deepEqual(db.förmågaFör(999999), []);
+  assert.equal(db.senasteModellKörning(), null);
+  db.stäng();
+});
