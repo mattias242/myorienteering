@@ -1,0 +1,127 @@
+// Förklaringarna till måtten i gränssnittet, samlade på ett ställe.
+// Ren data utan DOM — kan därför läsas av både webbläsaren och testsviten.
+//
+// Ett mått ingen förstår är värre än inget mått: det inbjuder till fel slutsats.
+
+export const HJÄLP = {
+  'felfri-diff': {
+    rubrik: 'Varför växer diffen felfritt?',
+    text:
+      'Felfri tid är din tid minus dina egna bommar. Att skillnaden **växer** när bommarna ' +
+      'räknas bort betyder att motståndaren tappade mer än du — deras grundfart är alltså ' +
+      'bättre än resultatlistan antyder, och den jämna målgången berodde på deras miss. ' +
+      'Krymper skillnaden i stället var det du som tappade mest, och då ligger vinsten i ' +
+      'tekniken snarare än i formen.\n\n' +
+      'Räkningen: felfri diff = faktisk diff + (deras bommade tid − din bommade tid).',
+  },
+
+  'felfri-tid': {
+    rubrik: 'Felfri tid',
+    text:
+      'Din tid minus den tid du bedöms ha tappat på bommar. Svarar på frågan: hur hade ' +
+      'loppet sett ut om allt gått rent? Den är alltid en uppskattning — bommen mäts mot ' +
+      'vad du borde ha klarat sträckan på, inte mot en klocka som stannade.',
+  },
+
+  bom: {
+    rubrik: 'Hur en bom räknas fram',
+    text:
+      'Först uppskattas vad du borde ha klarat sträckan på, utifrån din egen normalprestation ' +
+      'i just det loppet — inte utifrån segrarens tid. Sträckan räknas som bom när tappet mot ' +
+      'den förväntade tiden överstiger **både** sekundgränsen och procentgränsen.\n\n' +
+      'Båda villkoren behövs. Annars vore 25 sekunder på en timslång sträcka lika illa som ' +
+      '25 sekunder på en halvminut.\n\n' +
+      'Samma metod som WinSplits använder, så siffrorna går att känna igen.',
+  },
+
+  normalprestation: {
+    rubrik: 'Normalprestation',
+    text:
+      'Din fart jämfört med medelvärdet av de 25 procent snabbaste på varje sträcka, ' +
+      'sammanfattad som medianen över hela banan. 100 procent betyder att du höll samma ' +
+      'fart som klassens topp.\n\n' +
+      'Medianen används just för att den inte dras med av enstaka katastrofsträckor — ' +
+      'det är dem vi vill hitta, inte gömma i ett medelvärde.',
+  },
+
+  idealtid: {
+    rubrik: 'Idealtid',
+    text:
+      'Summan av den snabbaste tiden på varje enskild sträcka, oavsett vem som sprang den. ' +
+      'Ingen springer så — det är banans teoretiska golv och säger mest om hur mycket som ' +
+      'fanns att hämta.',
+  },
+
+  farger: {
+    rubrik: 'Så läser du tabellen',
+    text:
+      'Gult = snabbast i klassen på den sträckan. Rosa = bom, med tappet angivet under tiden. ' +
+      'Siffran i parentes är placeringen på just den sträckan, inte i loppet.\n\n' +
+      'Ett streck betyder att sträckan inte går att mäta: stämplingen saknas, eller så ' +
+      'motsäger tiden banans ordning. Det senare är vanligare än man tror och beror nästan ' +
+      'alltid på en kontrollenhet med felställd klocka.',
+  },
+
+  'litet-underlag': {
+    rubrik: 'För litet underlag',
+    text:
+      'Bomanalysen jämför mot de 25 procent snabbaste på varje sträcka. I en liten klass blir ' +
+      'det en eller två löpare, och då säger måttet mer om dem än om dig.\n\n' +
+      'Under tre jämförbara löpare på en sträcka visas därför ingen bomanalys alls. Hellre ' +
+      'ingen siffra än en som inte håller.',
+  },
+
+  troskel: {
+    rubrik: 'Bomgränsen',
+    text:
+      'Ett tapp räknas som bom först när det överstiger båda värdena. Standard är 20 sekunder ' +
+      'och 20 procent.\n\n' +
+      'Höj dem för att bara se de grova missarna. Sänk dem för att fånga småtapp — den sortens ' +
+      'sekunder som ligger i vägval och i sista tjugo metrarna in mot kontrollen.',
+  },
+
+  konkurrentforslag: {
+    rubrik: 'Hur förslagen rangordnas',
+    text:
+      'Efter hur ofta ni mötts de senaste två åren och hur nära i tid ni ligger, med tyngre ' +
+      'vikt på det senaste året. Bara personer du mött minst två gånger föreslås.\n\n' +
+      'Listan bygger på klasser du själv sprungit, eftersom Eventor saknar personsökning helt ' +
+      '— man kan inte slå upp en löpare på namn där.',
+  },
+
+  riktning: {
+    rubrik: 'Riktning',
+    text:
+      'Skillnaden i normalprestation mellan dina fem senaste analyserade lopp och de fem ' +
+      'dessförinnan, i procentenheter. Uppåt betyder att du närmat dig klassens topp.\n\n' +
+      'Kräver minst sex analyserade lopp för att visas alls.',
+  },
+
+  insikter: {
+    rubrik: 'Träningsinsikter',
+    text:
+      'Mönster i dina bommar över flera lopp — kommer de tidigt på banan, sent i loppet, på ' +
+      'de långa sträckorna, eller i kedjor där en miss drar med sig nästa?\n\n' +
+      'Varje slutsats visar sitt belägg, så att du kan värdera den och avfärda den. Ett råd ' +
+      'utan underlag går inte att bedöma. Krävs minst tre analyserade lopp.',
+  },
+
+  synk: {
+    rubrik: 'Var kommer data ifrån?',
+    text:
+      'Resultat och sträcktider hämtas från Eventor, och klubbträningar kan läsas in ur en ' +
+      'IOF XML-fil från MeOS eller OLA. Allt lagras lokalt.\n\n' +
+      'Visningen läser alltid den lokala spegeln, aldrig Eventor direkt. Deras villkor kräver ' +
+      'att data mellanlagras, och all trafik loggas hos dem.',
+  },
+};
+
+/** Slår upp en hjälptext. Returnerar null för okänd nyckel. */
+export function hjälptext(nyckel) {
+  return HJÄLP[nyckel] ?? null;
+}
+
+/** Alla nycklar, för test och översikt. */
+export function hjälpnycklar() {
+  return Object.keys(HJÄLP);
+}

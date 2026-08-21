@@ -182,6 +182,68 @@ button.liten { padding: 0.25rem 0.55rem; font-size: 0.8rem; }
 
 .trend { display: block; width: 100%; height: 130px; }
 
+/* Hjälpikon och förklaringspanel */
+.hjalp-plats { position: relative; display: inline-block; }
+
+button.info {
+  width: 1.15rem;
+  height: 1.15rem;
+  min-height: 0;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--ram);
+  background: var(--bakgrund);
+  color: var(--svag);
+  font-size: 0.72rem;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1;
+  vertical-align: middle;
+  text-transform: none;
+  letter-spacing: 0;
+}
+button.info:hover, button.info[aria-expanded="true"] {
+  background: var(--accent-svag);
+  color: var(--accent);
+  border-color: var(--accent);
+}
+/* Pekskärm: ikonen är liten, så träffytan får växa utanför den synliga cirkeln. */
+@media (pointer: coarse) {
+  button.info::after {
+    content: "";
+    position: absolute;
+    inset: -0.7rem;
+  }
+}
+
+.hjalp {
+  display: block;
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 0.4rem);
+  left: 0;
+  width: min(21rem, calc(100vw - 3rem));
+  background: var(--kort);
+  border: 1px solid var(--ram);
+  border-radius: 9px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+  padding: 0.7rem 0.85rem;
+  font-size: 0.83rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--text);
+  text-align: left;
+  text-transform: none;
+  letter-spacing: 0;
+  white-space: normal;
+}
+.hjalp[hidden] { display: none; }
+.hjalp p { margin: 0 0 0.5rem; }
+.hjalp p:last-child { margin-bottom: 0; }
+.hjalp-rubrik { display: block; margin-bottom: 0.35rem; color: var(--accent); }
+/* Nära högerkanten skulle panelen annars sticka ut ur skärmen. */
+.rad .höger .hjalp-plats .hjalp, th .hjalp { left: auto; right: 0; }
+
 .tom { color: var(--svag); font-size: 0.9rem; padding: 0.5rem 0; }
 .fel { color: var(--bom-stark); font-size: 0.9rem; }
 .marke { font-size: 0.7rem; background: var(--accent-svag); color: var(--accent); padding: 0.1rem 0.4rem; border-radius: 999px; }

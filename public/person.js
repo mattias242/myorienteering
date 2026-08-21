@@ -1,7 +1,9 @@
 import { q, esc, hämta, formateraTid, aktivProfil, ritaHuvud, trendGraf, visaAktivProfil } from './gemensam.js';
+import { ritaHjälp } from './hjalp.js';
 
 ritaHuvud('Min utveckling', 'person.html');
 visaAktivProfil();
+ritaHjälp();
 
 const profil = aktivProfil();
 
@@ -38,22 +40,29 @@ function ritaNyckeltal({ trend, insikter }) {
       : null;
 
   const kort = [
-    ['Lopp', trend.length],
-    ['Analyserade', analyserade.length],
-    ['Normalprestation', snittPi ? `${(snittPi * 100).toFixed(0)} %` : '–'],
-    ['Bommad tid', formateraTid(tidsförlust) || '0:00'],
-    ['Bommar', insikter.antalBommar],
+    ['Lopp', trend.length, null],
+    ['Analyserade', analyserade.length, 'litet-underlag'],
+    ['Normalprest.', snittPi ? `${(snittPi * 100).toFixed(0)} %` : '–', 'normalprestation'],
+    ['Bommad tid', formateraTid(tidsförlust) || '0:00', 'bom'],
+    ['Bommar', insikter.antalBommar, null],
     [
       'Riktning',
       riktning === null
         ? '–'
         : `${riktning >= 0 ? '↑' : '↓'} ${Math.abs(riktning * 100).toFixed(1)} p.e.`,
+      'riktning',
     ],
   ];
 
   q('#nyckeltal').innerHTML = kort
-    .map(([etikett, värde]) => `<div><div class="etikett">${esc(etikett)}</div><div class="värde">${esc(värde)}</div></div>`)
+    .map(
+      ([etikett, värde, hjälp]) =>
+        `<div><div class="etikett">${esc(etikett)}` +
+        (hjälp ? ` <span data-hjalp="${hjälp}"></span>` : '') +
+        `</div><div class="värde">${esc(värde)}</div></div>`,
+    )
     .join('');
+  ritaHjälp(q('#nyckeltal'));
 }
 
 function ritaInsikter(data) {

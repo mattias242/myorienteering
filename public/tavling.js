@@ -1,6 +1,8 @@
 import { q, esc, hämta, formateraTid, statusText, ritaHuvud } from './gemensam.js';
+import { ritaHjälp } from './hjalp.js';
 
 ritaHuvud('Sträcktider', 'index.html');
+ritaHjälp();
 
 const param = new URLSearchParams(location.search);
 const raceId = param.get('race');
@@ -78,16 +80,19 @@ function rita(data) {
 
   const varning = data.tillräckligtUnderlag
     ? ''
-    : '<p class="tom">Klassen är för liten för bomanalys — sträcktiderna visas ändå.</p>';
+    : '<p class="tom">Klassen är för liten för bomanalys — sträcktiderna visas ändå. ' +
+      '<span data-hjalp="litet-underlag"></span></p>';
 
   const ideal = data.idealtidSek
-    ? `<p class="svag" style="font-size:0.8rem">Idealtid (snabbaste tid på varje sträcka): ${formateraTid(data.idealtidSek)}</p>`
+    ? `<p class="svag" style="font-size:0.8rem">Idealtid: ${formateraTid(data.idealtidSek)}
+        <span data-hjalp="idealtid"></span></p>`
     : '';
 
   q('#tabell').innerHTML =
     varning +
     `<div class="tabellhölje"><table class="strackor">${huvud}<tbody>${kroppar}</tbody></table></div>` +
     ideal;
+  ritaHjälp(q('#tabell'));
 }
 
 for (const id of ['#troskelSek', '#troskelProcent', '#visaKumulativ']) {

@@ -1,7 +1,9 @@
 import { q, esc, hämta, formateraDiff, aktivProfil, ritaHuvud, visaAktivProfil } from './gemensam.js';
+import { ritaHjälp } from './hjalp.js';
 
 ritaHuvud('Konkurrenter', 'konkurrenter.html');
 visaAktivProfil();
+ritaHjälp();
 
 const profil = aktivProfil();
 
@@ -76,7 +78,8 @@ async function visaJämförelse(motId, namn) {
     const nyckeltal = `<div class="nyckeltal">
       <div><div class="etikett">Möten</div><div class="värde">${h.antal}</div></div>
       <div><div class="etikett">Segrar</div><div class="värde">${h.minaSegrar}–${h.derasSegrar}</div></div>
-      <div><div class="etikett">Felfritt</div><div class="värde">${h.minaSegrarFelfritt}–${h.derasSegrarFelfritt}</div></div>
+      <div><div class="etikett">Felfritt <span data-hjalp="felfri-tid"></span></div>
+        <div class="värde">${h.minaSegrarFelfritt}–${h.derasSegrarFelfritt}</div></div>
       <div><div class="etikett">Snittdiff</div><div class="värde">${formateraDiff(h.snittDiffSek)}</div></div>
     </div>`;
 
@@ -97,8 +100,11 @@ async function visaJämförelse(motId, namn) {
 
     q('#h2h').innerHTML =
       nyckeltal +
-      '<p class="svag" style="font-size:0.8rem;margin:0.8rem 0 0">Minus betyder att du var snabbare.</p>' +
+      '<p class="svag" style="font-size:0.8rem;margin:0.8rem 0 0.2rem">Minus betyder att du var ' +
+      'snabbare. Raden under varje möte visar samma jämförelse utan bådas bommar. ' +
+      '<span data-hjalp="felfri-diff"></span></p>' +
       möten;
+    ritaHjälp(q('#h2h'));
   } catch (fel) {
     q('#h2h').innerHTML = `<p class="fel">${esc(fel.message)}</p>`;
   }
