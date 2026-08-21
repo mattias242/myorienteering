@@ -159,7 +159,10 @@ function ritaPlaceringar(fördelning, antalSträckor) {
     q('#placeringar').innerHTML = '<p class="tom">Inga analyserade sträckor ännu.</p>';
     return;
   }
-  const färger = ['#c8452e', '#2f6fb0', '#3f8f52', '#c98a1e', '#4c9aa8', '#8a8a84'];
+  // En ramp från skogsgrönt (bra placering) till konturbrunt och magenta (dålig),
+  // i stället för sex olikfärgade kulörer. Ordningen bär betydelsen — då ska
+  // färgen göra det också.
+  const färger = ['#2f7a4c', '#3f8f5f', '#8fbf8b', '#a9683a', '#c4562f', '#c9007a'];
   const rader = Object.entries(fördelning).filter(([, n]) => n > 0);
 
   q('#placeringar').innerHTML =

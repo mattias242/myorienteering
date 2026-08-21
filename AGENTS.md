@@ -59,6 +59,8 @@ IOF XML-fil ──┘                    ↑ läser bara spegeln    ├ lib/anal
 | `lib/winsplits-facit.js` | korsvalidering mot WinSplits egen analys |
 | `lib/tid.js` | tidsparsning och formatering |
 | `lib/lankar.js` | länkarna ut till Eventor och Livelox — ren strängbyggnad |
+| `public/styles.css` | designsystemet — palett, typografi, skal |
+| `public/fonts.css` | självhostade @font-face, genererad |
 | `public/hjalptexter.js` | förklaringarna i gränssnittet, ren data |
 | `public/hjalp.js` | (i)-ikonerna och panelerna |
 
@@ -132,6 +134,18 @@ startar den på port 0. Env läses bara i `index.js`.
   inte alls. `tools/gallra.mjs` torrkör som standard och vägrar helt om det inte finns
   någon profil — utan profiler är "klasser en profil sprungit" tomt, och gallringen
   skulle radera hela spegeln.
+- **Inga externa resurser i gränssnittet utom Umami.** Typsnitten ligger i
+  `public/fonts/` och är hämtade en gång, inte länkade till Google vid körning: spegeln bär
+  personuppgifter om drygt 30 000 löpare, och en typsnittshämtning berättar för tredje part
+  vem som tittar (KRAV-15). Tjänsten har dessutom ingen publik ingress, så en extern hämtning
+  kan helt enkelt misslyckas.
+- **Paletten bär betydelse, inte bara stil.** Magenta är kursens färg och därmed banan —
+  länkar, aktiv meny och **bommar**. Grönt är skog och betyder **rent**: snabbaste sträckan
+  och bra värden. Konturbrunt är mellanläget. Byter du en kulör mot en annan för att den är
+  snyggare, byter du också vad tabellen säger.
+- **`.nyckeltal > div`, inte `.nyckeltal div`.** Etikett och värde är också `div`:ar. Utan
+  barnväljaren får de cellens padding och skiljelinjer, och varje nyckeltal ser ut som två
+  inramade rutor.
 - **Externa länkar måste ha `rel="noreferrer"`.** Våra egna adresser bär `?profil=` och
   `?race=`. Utan den skickas hela URL:en som `Referer` till Eventor och Livelox — person-id
   och allt. Samma skäl som `data-exclude-search` på Umami-scriptet (KRAV-15).

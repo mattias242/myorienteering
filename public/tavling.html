@@ -12,7 +12,7 @@
 <body>
 <main>
   <div class="kort">
-    <h2 id="rubrik">Tävling</h2>
+    <h2 id="rubrik">Laddar…</h2>
     <p class="externa" id="externa" hidden></p>
     <div class="verktyg">
       <label>Bom över <input type="number" id="troskelSek" value="20" min="0" step="5"> sek</label>
@@ -21,9 +21,14 @@
       <label><input type="checkbox" id="visaKumulativ"> visa kumulativ tid</label>
     </div>
     <p class="svag" style="margin:0.6rem 0 0;font-size:0.8rem">
-      Gul = snabbast på sträckan. Rosa = bom. Placering på sträckan står i parentes.
+      Grönt = snabbast på sträckan. Magenta = bom. Placering på sträckan står i parentes.
       <span data-hjalp="farger"></span>
     </p>
+  </div>
+
+  <div class="kort" id="mitt-kort" hidden>
+    <h2>Ditt lopp</h2>
+    <div class="nyckeltal" id="mitt-resultat"></div>
   </div>
 
   <div class="kort">

@@ -1,7 +1,7 @@
 import { q, esc, hämta, formateraTid, statusText, aktivProfil, sättProfil, ritaHuvud } from './gemensam.js';
 import { ritaHjälp } from './hjalp.js';
 
-ritaHuvud('MyOrienteering', 'index.html');
+ritaHuvud('Översikt', 'index.html');
 ritaHjälp();
 
 const profilval = q('#profilval');

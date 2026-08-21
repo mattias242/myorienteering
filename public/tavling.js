@@ -51,10 +51,52 @@ function ritaExternaLänkar(länkar) {
   ritaHjälp(plats);
 }
 
+/**
+ * Profilens eget lopp överst: de fem tal man vill ha direkt efter målgång.
+ * Alla räknas redan av analysen — tidEfterLedare har bara aldrig visats någonstans.
+ * Kortet göms helt om profilen inte sprang klassen; en rad med tomma streck vore
+ * bara brus i en klass man tittar på som utomstående.
+ */
+function ritaMittResultat(data) {
+  const kort = q('#mitt-kort');
+  const jag = data.löpare.find((l) => l.ärProfil);
+  if (!jag) {
+    kort.hidden = true;
+    return;
+  }
+  // jag.tidEfterLedare är en serie per kontroll, inte ett tal — sluttidsdiffen
+  // räknas mot den snabbaste godkända tiden i klassen.
+  const tider = data.löpare.filter((l) => l.godkänd && l.tidSek).map((l) => l.tidSek);
+  const vinnartid = tider.length ? Math.min(...tider) : null;
+  const mot = vinnartid !== null && jag.tidSek ? jag.tidSek - vinnartid : null;
+
+  const tal = [
+    ['Sluttid', formateraTid(jag.tidSek) || statusText(jag.status, jag.godkänd) || '–', null],
+    ['Mot ledaren', mot === null ? '–' : mot === 0 ? 'ledare' : `+${formateraTid(mot)}`, null],
+    ['Bommad tid', formateraTid(jag.tidsförlustSek) || '0:00', 'bom'],
+    ['Normalprest.', jag.piNormal ? `${(jag.piNormal * 100).toFixed(0)} %` : '–', 'normalprestation'],
+    ['Placering', jag.placering ? `${jag.placering}/${data.löpare.length}` : '–', null],
+  ];
+  q('#mitt-resultat').innerHTML = tal
+    .map(
+      ([etikett, värde, hjälp]) =>
+        `<div><div class="etikett">${esc(etikett)}` +
+        (hjälp ? ` <span data-hjalp="${hjälp}"></span>` : '') +
+        `</div><div class="värde">${esc(värde)}</div></div>`,
+    )
+    .join('');
+  kort.hidden = false;
+  ritaHjälp(q('#mitt-resultat'));
+}
+
 function rita(data) {
-  q('#rubrik').textContent = `${data.eventNamn ?? 'Tävling'} · ${data.klassNamn ?? ''} · ${data.datum ?? ''}`;
+  // Tävlingens namn är sidans rubrik; klass och datum blir dataraden ovanför den.
+  const h1 = document.querySelector('.sidhuvud h1');
+  if (h1) h1.textContent = data.eventNamn ?? 'Tävling';
+  q('#rubrik').textContent = [data.klassNamn, data.datum].filter(Boolean).join(' · ');
   document.title = `${data.klassNamn ?? 'Klass'} — ${data.eventNamn ?? 'MyOrienteering'}`;
   ritaExternaLänkar(data.länkar);
+  ritaMittResultat(data);
 
   if (data.löpare.length === 0) {
     q('#tabell').innerHTML = '<p class="tom">Inga resultat i den här klassen.</p>';

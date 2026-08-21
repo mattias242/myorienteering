@@ -96,7 +96,7 @@ export function navigering(aktiv) {
   const profil = aktivProfil();
   const p = profil ? `?profil=${profil}` : '';
   const sidor = [
-    ['index.html', 'Hem'],
+    ['index.html', 'Översikt'],
     ['person.html', 'Min utveckling'],
     ['konkurrenter.html', 'Konkurrenter'],
   ];
@@ -105,10 +105,26 @@ export function navigering(aktiv) {
     .join('')}</nav>`;
 }
 
+/**
+ * Skalet: sidomeny och sidrubrik.
+ *
+ * Menyn ligger i en <aside> som CSS lägger till vänster på skärm och överst i
+ * mobilen. Rubriken hör däremot till innehållet och skrivs in först i <main> —
+ * annars konkurrerar den med menyn om blicken på en bred skärm.
+ *
+ * #huvud-profil och nav a[href] måste finnas kvar: visaAktivProfil() skriver i
+ * det förra och uppdateraNavProfil() skriver om det senare vid profilbyte.
+ */
 export function ritaHuvud(titel, aktivSida) {
-  const el = document.createElement('header');
-  el.innerHTML = `<h1>${esc(titel)} <span id="huvud-profil" class="marke"></span></h1>${navigering(aktivSida)}`;
-  document.body.prepend(el);
+  const sido = document.createElement('aside');
+  sido.className = 'sido';
+  sido.innerHTML = `<div class="ordmarke"><span class="ring"></span>MyO</div>${navigering(aktivSida)}`;
+  document.body.prepend(sido);
+
+  const huvud = document.createElement('div');
+  huvud.className = 'sidhuvud';
+  huvud.innerHTML = `<h1>${esc(titel)}</h1><span id="huvud-profil" class="marke"></span>`;
+  document.querySelector('main')?.prepend(huvud);
 }
 
 /**
