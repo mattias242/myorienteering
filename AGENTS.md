@@ -245,4 +245,10 @@ kan inte skapa fler dockernätverk — därav `network_mode: bridge`.
   däremot inget API-anrop och ingår (KRAV-21, `lib/lankar.js`).
 - **Anmälan.** Eventor har ingen skriv-endpoint för det. Systemet visar anmälningar och
   länkar vidare.
-- **Stafetter.** Speglas men analyseras inte — kräver en egen sträckmodell.
+- **Stafetter.** Speglas **inte alls**, till skillnad från vad den här punkten tidigare
+  påstod. Eventor levererar stafettresultat som `<TeamResult>` med `<TeamMemberResult>` per
+  sträcka, och `lib/eventor-xml.js` läser bara `<PersonResult>`. En klass som bara innehåller
+  lag får därför noll resultat och filtreras bort utan ett ord. De fyra tävlingar i spegeln
+  som heter "stafett" bär bara de individuella öppna klasser som gick vid sidan av.
+  Att få in dem kräver `<TeamResult>`-parsning, en modell för sträcka och växling, och en
+  omsynk — därav ingen stafettknapp i distansfiltret.

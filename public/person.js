@@ -8,6 +8,8 @@ import {
   ritaHuvud,
   trendGraf,
   visaAktivProfil,
+  ritaDistansval,
+  distansEtikett,
 } from './gemensam.js';
 import { ritaHjälp } from './hjalp.js';
 
@@ -17,13 +19,14 @@ ritaHjälp();
 
 const profil = aktivProfil();
 
-if (!profil) {
-  q('#nyckeltal').innerHTML = '<p class="tom">Välj en profil på startsidan först.</p>';
-} else {
+let valdDistans = '';
+
+async function ladda() {
+  ritaDistansval(q('#distansval'), valdDistans);
   try {
     const [data, utv] = await Promise.all([
-      hämtaFörhämtat(`/api/person/${profil}/trend`),
-      hämtaFörhämtat(`/api/person/${profil}/utveckling`),
+      hämtaFörhämtat(`/api/person/${profil}/trend?distans=${valdDistans}`),
+      hämtaFörhämtat(`/api/person/${profil}/utveckling?distans=${valdDistans}`),
     ]);
     ritaUtveckling(utv);
     ritaNyckeltal(data);
@@ -31,9 +34,25 @@ if (!profil) {
     ritaPlaceringar(data.placeringar.fördelning, data.placeringar.antalSträckor);
     ritaGraf(data.trend);
     ritaLopp(data.trend);
+    q('#distansnot').textContent = valdDistans
+      ? `${data.trend.length} analyserade ${distansEtikett(valdDistans).toLowerCase()}lopp.`
+      : `${data.trend.length} analyserade lopp. Modellen anpassas alltid på alla lopp — filtret väljer bara vilka som visas.`;
   } catch (fel) {
     q('#nyckeltal').innerHTML = `<p class="fel">Kunde inte hämta: ${esc(fel.message)}</p>`;
   }
+}
+
+document.addEventListener('click', (e) => {
+  const knapp = e.target.closest('button[data-distans]');
+  if (!knapp) return;
+  valdDistans = knapp.dataset.distans;
+  ladda();
+});
+
+if (!profil) {
+  q('#nyckeltal').innerHTML = '<p class="tom">Välj en profil på startsidan först.</p>';
+} else {
+  await ladda();
 }
 
 /**
@@ -174,6 +193,10 @@ function ritaPlaceringar(fördelning, antalSträckor) {
   // färgen göra det också.
   const färger = ['#2f7a4c', '#3f8f5f', '#8fbf8b', '#a9683a', '#c4562f', '#c9007a'];
   const rader = Object.entries(fördelning).filter(([, n]) => n > 0);
+  // Andel, inte antal: en säsong med fler lopp ger fler sträckor i varje fack, och
+  // absoluta tal går därför inte att jämföra mellan år eller mellan distanser.
+  // En decimal räcker — 4,6 % och 4,63 % säger samma sak om var man ligger.
+  const andel = (n) => `${((n / antalSträckor) * 100).toFixed(1).replace('.', ',')} %`;
 
   q('#placeringar').innerHTML =
     `<div class="staplar">` +
@@ -181,17 +204,19 @@ function ritaPlaceringar(fördelning, antalSträckor) {
       .map(
         ([etikett, n], i) =>
           `<div class="stapel" style="flex:${n};background:${färger[i % färger.length]}"
-             title="${esc(etikett)}: ${n} sträckor"></div>`,
+             title="${esc(etikett)}: ${andel(n)} (${n} sträckor)"></div>`,
       )
       .join('') +
     `</div><div class="stapel-legend">` +
     rader
       .map(
         ([etikett, n], i) =>
-          `<span><i style="background:${färger[i % färger.length]}"></i>${esc(etikett)}: ${n}</span>`,
+          `<span title="${n} sträckor"><i style="background:${färger[i % färger.length]}"></i>` +
+          `${esc(etikett)}: ${andel(n)}</span>`,
       )
       .join('') +
-    `</div><p class="svag" style="font-size:0.8rem;margin:0.5rem 0 0">${antalSträckor} analyserade sträckor.</p>`;
+    `</div><p class="svag" style="font-size:0.8rem;margin:0.5rem 0 0">` +
+    `Andel av ${antalSträckor} analyserade sträckor.</p>`;
 }
 
 function ritaGraf(trend) {

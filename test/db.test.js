@@ -495,3 +495,24 @@ test('månader som saknar distans listas för backfill', () => {
   assert.deepEqual(db.månaderUtanDistans(), ['2026-03']);
   db.stäng();
 });
+
+test('förmågaFör kan begränsas till en distans', () => {
+  const db = nyDb();
+  db.sparaLopp({ ...LOPP, race: { ...LOPP.race, distans: 'Sprint' } }, 'eventor');
+  db.sparaLopp(
+    { ...LOPP, event: { ...LOPP.event, id: 70000 },
+      race: { id: 70001, namn: '', datum: '2026-04-01', distans: 'Long' } },
+    'eventor',
+  );
+  const skriv = db.rå.prepare(
+    'INSERT INTO formaga (person_id, race_id, klass_id, datum, form, antal_sträckor) VALUES (?, ?, ?, ?, ?, ?)',
+  );
+  skriv.run(121051, 55773, 661116, '2026-03-22', -0.1, 5);
+  skriv.run(121051, 70001, 661116, '2026-04-01', -0.2, 5);
+
+  assert.equal(db.förmågaFör(121051).length, 2);
+  assert.deepEqual(db.förmågaFör(121051, { distans: 'Sprint' }).map((p) => p.raceId), [55773]);
+  assert.deepEqual(db.förmågaFör(121051, { distans: 'Long' }).map((p) => p.raceId), [70001]);
+  assert.deepEqual(db.förmågaFör(121051, { distans: 'Middle' }), []);
+  db.stäng();
+});

@@ -313,6 +313,15 @@ Then('finns inga bubblor', function () {
   assert.deepEqual(this.svar.bubblor, []);
 });
 
+When('jag hämtar min utveckling för distansen {string}', async function (distans) {
+  const bas = startaServer(this);
+  this.svar = await (await fetch(`${bas}/api/person/1/trend?distans=${distans}`)).json();
+});
+
+Then('bygger trenden på {int} lopp', function (antal) {
+  assert.equal(this.svar.trend.length, antal);
+});
+
 // --- Startsidan -------------------------------------------------------------
 
 /** Som synkaAnmälningar gör: skal-event, skal-race med datumet, och anmälan. */

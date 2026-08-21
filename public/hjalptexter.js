@@ -197,6 +197,23 @@ export const HJÄLP = {
       'diagrammet. Skalorna kapas vid de yttersta tio procenten; den som ligger utanför ' +
       'klistras mot kanten.',
   },
+  distansfilter: {
+    rubrik: 'Vad gör distansfiltret?',
+    text:
+      'Sprint, medel och lång är olika grenar. Den som är stark på en teknisk medeldistans ' +
+      'är inte nödvändigtvis det på en sprint, och att blanda dem i samma kurva döljer ' +
+      'skillnaden.\n\n' +
+      'Filtret väljer **vilka lopp som visas** — det räknar inte om modellen. Förmågan ' +
+      'anpassas alltid över alla dina lopp samtidigt, eftersom det är just strukturen över ' +
+      'flera lopp som skiljer din form från banans svårighet. Att anpassa den på enbart dina ' +
+      'sprintlopp hade gett ett sämre underlag, inte ett renare.\n\n' +
+      'Distansen kommer från Eventors kalender. Lopp som saknar distans där — PreO, ultralopp ' +
+      'och klubbträningar ur fil — faller bort när du filtrerar i stället för att gissas in i ' +
+      'fel fack.\n\n' +
+      '**Stafett saknas.** Spegeln innehåller inga stafettresultat: Eventor levererar dem i ' +
+      'ett annat format än de individuella loppen, och vi läser bara det senare. En knapp som ' +
+      'alltid gav tomt hade varit ett löfte vi inte kan hålla.',
+  },
   synk: {
     rubrik: 'Var kommer data ifrån?',
     text:

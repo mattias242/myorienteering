@@ -19,3 +19,10 @@ Egenskap: Välja konkurrenter visuellt och per distans
     Givet två speglade sprintlopp där "Bommaren" är snabbare men bommar
     När jag hämtar konkurrenterna för distansen "Middle"
     Så finns inga bubblor
+
+  Scenario: Min utveckling går att avgränsa till en distans
+    Givet två speglade sprintlopp där "Bommaren" är snabbare men bommar
+    När jag hämtar min utveckling för distansen "Sprint"
+    Så bygger trenden på 2 lopp
+    När jag hämtar min utveckling för distansen "Long"
+    Så bygger trenden på 0 lopp

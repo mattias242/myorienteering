@@ -4,6 +4,8 @@ import {
   hämta,
   hämtaFörhämtat,
   glömFörhämtat,
+  ritaDistansval,
+  distansEtikett,
   formateraDiff,
   aktivProfil,
   ritaHuvud,
@@ -18,14 +20,6 @@ ritaHjälp();
 
 const profil = aktivProfil();
 
-// Eventors egna värden i adressen, svenska etiketter i knappen — samma skäl som
-// att statuskoderna lagras oöversatta.
-const DISTANSER = [
-  ['', 'Alla'],
-  ['Sprint', 'Sprint'],
-  ['Middle', 'Medel'],
-  ['Long', 'Lång'],
-];
 let valdDistans = '';
 
 async function ladda() {
@@ -34,14 +28,14 @@ async function ladda() {
     q('#forslag').innerHTML = '';
     return;
   }
-  ritaDistansval();
+  ritaDistansval(q('#distansval'), valdDistans);
   try {
     const data = await hämtaFörhämtat(`/api/foljer?profil=${profil}&distans=${valdDistans}`);
     ritaFöljda(data.följda);
     ritaFörslag(data.förslag);
     ritaBubblor(data.bubblor);
     q('#distansnot').textContent = valdDistans
-      ? `${data.antalLopp} av dina lopp är ${etikett(valdDistans).toLowerCase()}distans.`
+      ? `${data.antalLopp} av dina lopp är ${distansEtikett(valdDistans).toLowerCase()}distans.`
       : `${data.antalLopp} lopp. Lopp utan känd distans — PreO, klubbträningar — faller bort när du filtrerar.`;
   } catch (fel) {
     q('#foljda').innerHTML = `<p class="fel">Kunde inte hämta: ${esc(fel.message)}</p>`;
@@ -87,15 +81,6 @@ function ritaFörslag(förslag) {
       </div>`,
     )
     .join('');
-}
-
-const etikett = (värde) => DISTANSER.find(([v]) => v === värde)?.[1] ?? 'Alla';
-
-function ritaDistansval() {
-  q('#distansval').innerHTML = DISTANSER.map(
-    ([värde, text]) =>
-      `<button class="liten ${värde === valdDistans ? 'primar' : ''}" data-distans="${värde}">${text}</button>`,
-  ).join('');
 }
 
 function ritaBubblor(bubblor) {

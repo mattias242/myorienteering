@@ -153,11 +153,17 @@ export function createApp({ db, eventor = null, organisationId = null, nu = () =
   app.get('/api/person/:id/trend', (req, res) =>
     svara(res, () => {
       const personId = Number(req.params.id);
+      const distans = giltigDistans(req.query.distans);
       // En genomgång, tre svar. Tidigare gjorde varje funktion sin egen — samma
       // klassanalys tre gånger per lopp, och 1,3 sekunder för en profil med 153 lopp.
-      const analyserade = analyseradeLopp(minaLopp(personId), klassResultatFör, personId);
+      const analyserade = analyseradeLopp(
+        filtreraDistans(minaLopp(personId), distans),
+        klassResultatFör,
+        personId,
+      );
       return {
         personId,
+        distans,
         trend: trend(analyserade),
         insikter: insikter(analyserade),
         placeringar: placeringarÖverTid(analyserade),
@@ -170,11 +176,15 @@ export function createApp({ db, eventor = null, organisationId = null, nu = () =
   app.get('/api/person/:id/utveckling', (req, res) =>
     svara(res, () => {
       const personId = Number(req.params.id);
-      const punkter = db.förmågaFör(personId);
+      // Modellen anpassas på alla lopp samtidigt — filtret väljer bara vilka av
+      // dess punkter som visas, den räknas aldrig om per distans.
+      const distans = giltigDistans(req.query.distans);
+      const punkter = db.förmågaFör(personId, { distans });
       const u = utveckling({ form: punkter.map((p) => ({ ...p, personId })) }, personId);
       const körning = db.senasteModellKörning();
       return {
         personId,
+        distans,
         ...u,
         // Punkterna bär tävlingens namn, som utveckling() inte känner till.
         punkter: u.punkter.map((p, i) => ({ ...p, eventNamn: punkter[i]?.eventNamn ?? null, klassNamn: punkter[i]?.klassNamn ?? null })),

@@ -415,3 +415,28 @@ export async function hämtaFörhämtat(url) {
   skrivCache(url, data);
   return data;
 }
+
+// --- Distansval --------------------------------------------------------------
+//
+// Eventors egna värden i adressen, svenska etiketter i knappen — samma skäl som
+// att statuskoderna lagras oöversatta. Stafett saknas med flit: spegeln bär inga
+// stafettresultat alls, eftersom lib/eventor-xml.js bara läser <PersonResult> och
+// stafetter kommer som <TeamResult>. En knapp som alltid ger tomt vore ett löfte
+// vi inte kan hålla.
+
+export const DISTANSER = [
+  ['', 'Alla'],
+  ['Sprint', 'Sprint'],
+  ['Middle', 'Medel'],
+  ['Long', 'Lång'],
+];
+
+export const distansEtikett = (värde) => DISTANSER.find(([v]) => v === värde)?.[1] ?? 'Alla';
+
+/** Ritar knappraden. Knapparna bär data-distans och hanteras av sidans klicklyssnare. */
+export function ritaDistansval(element, vald) {
+  element.innerHTML = DISTANSER.map(
+    ([värde, text]) =>
+      `<button class="liten ${värde === vald ? 'primar' : ''}" data-distans="${värde}">${text}</button>`,
+  ).join('');
+}
