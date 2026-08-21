@@ -247,3 +247,43 @@ test('årstakt redovisas inte för ett spann under ett halvår', () => {
   assert.equal(u.perÅrProcent, null, 'men årstakten är en ren extrapolation');
   assert.ok(u.förändringProcent !== null);
 });
+
+// --- Undanhållning, det som gör modellen falsifierbar -----------------------
+
+test('undanhållna observationer påverkar inte anpassningen men följer med ut', () => {
+  const serieData = serieÅr(() => 1.0);
+  const utan = anpassaModell(serieData);
+  const med = anpassaModell(serieData, {
+    // Håll undan en enda observation: löpare 1 på sträcka 2 i första loppet.
+    undantag: (o) => o.personId === 1 && o.loppNyckel === 'r0|k1' && o.nyckel === '101>102',
+  });
+
+  assert.equal(med.undanhållna.length, 1);
+  const u = med.undanhållna[0];
+  assert.equal(u.personId, 1);
+  assert.ok(Number.isFinite(u.y), 'det observerade värdet ska följa med');
+  assert.ok(Number.isFinite(u.gissning), 'modellen ska kunna gissa på den');
+  // Gissningen ska ligga nära sanningen — löparen är jämn och banan känd.
+  assert.ok(Math.abs(u.gissning - u.y) < 0.15, `gissningen missade med ${u.gissning - u.y}`);
+
+  // Och sträckans svårighet ska knappt röra sig av att en av åtta löpare hålls undan.
+  const delta = (m) => m.sträckor.find((s) => s.loppNyckel === 'r0|k1' && s.nyckel === '101>102').delta;
+  assert.ok(Math.abs(delta(med) - delta(utan)) < 0.05);
+});
+
+test('utan undantag är listan tom, inte saknad', () => {
+  const m = anpassaModell(serieÅr(() => 1.0));
+  assert.deepEqual(m.undanhållna, []);
+});
+
+test('en undanhållen sträcka som ingen annan sprungit får ingen gissning', () => {
+  // Håll undan hela sträckan för alla löpare — då finns den inte i anpassningen.
+  const m = anpassaModell(serieÅr(() => 1.0), {
+    undantag: (o) => o.loppNyckel === 'r0|k1' && o.nyckel === '101>102',
+  });
+  assert.ok(m.undanhållna.length > 0);
+  assert.ok(
+    m.undanhållna.every((u) => u.gissning === null),
+    'utan underlag ska ingen siffra hittas på',
+  );
+});

@@ -134,6 +134,36 @@ det sämre (snittavvikelsen slog över till +43 s).
 SAIS-trampen hade stämplingar ur ordning, alltså kontrollenheter med felställd
 klocka. WinSplits avstår från bomanalys för sådana löpare, och det gör vi också.
 
+## Modellen mot dagens beräkning (KRAV-17), mätt 2026-08-21
+
+Underlag: 1 800 klasser ur spegeln — de där minst en profil sprungit. 587 553 sträckor,
+var tionde undanhållen. Båda metoderna anpassade på exakt samma träningsmängd och mätta
+på exakt samma 55 948 undanhållna sträckor, med samma uteslutningsregler.
+
+| Metod | log-RMSE (undanhållen data) |
+|---|---|
+| Dagens beräkning (medel av 25 % snabbaste / normalprestation) | 0,2677 |
+| **Modellen (λ = 2)** | **0,2586** |
+
+**Modellen är 3,4 % bättre.** Parametersvep på samma data: λ = 0 → 0,2588, λ = 1 → 0,2586,
+λ = 2 → 0,2586, λ = 4 → 0,2589, λ = 8 → 0,2599. Att krympning över huvud taget hjälper är
+poängen: det betyder att information från löparens *andra* lopp förbättrar skattningen i
+det här loppet.
+
+Vinsten i RMSE är blygsam och det är väntat. Värdet ligger inte där, utan i att `alfa` och
+`delta` är jämförbara **mellan** lopp — vilket normalprestationen aldrig kan bli, eftersom
+den bara är definierad relativt den klass man sprang den dagen.
+
+Två felmätningar på vägen, dokumenterade för att de är lätta att göra om:
+**in-sample-jämförelsen** gav 0,2594 och var värdelös (modellen har en parameter per
+ungefär åtta observationer, så in-sample-anpassning ser konstlat bra ut), och **sträckor
+utan träningsunderlag** måste uteslutas ur båda metoderna — annars gissar modellen en
+sekund och felmåttet exploderar.
+
+```bash
+node tools/utvardera-modell.mjs        # kör om mätningen
+```
+
 ## Verifierat i M0-spiken (2026-08-21)
 
 - API-nyckeln tillhör **Stenungsunds OK (organisation 361)** — inte Uddevalla OK.
