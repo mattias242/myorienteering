@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { öppnaDb } from '../lib/db.js';
+import { öppnaDb, säkerställKolumn } from '../lib/db.js';
+import { DatabaseSync } from 'node:sqlite';
 
 const LOPP = {
   event: { id: 53946, namn: 'SAIS-trampen, medel', arrangör: 'Stångenäs AIS', ändrad: '2026-03-22T13:38:55' },
@@ -357,4 +358,41 @@ test('gallring utan profiler vägrar i stället för att radera allt', () => {
   assert.throws(() => db.gallra({ torrkör: false }), /profil/i);
   assert.equal(db.antalResultat(), 2, 'inget får ha raderats');
   db.stäng();
+});
+
+// --- race.nummer ------------------------------------------------------------
+// Etappnumret behövs för Livelox-länken (KRAV-21). Projektet har inga migrations,
+// så kolumnen läggs till av öppnaDb() vid varje start.
+
+test('race.nummer defaultar till 1 när loppet inte säger något annat', () => {
+  const db = nyDb();
+  db.sparaLopp(LOPP, 'eventor');
+  assert.equal(db.rå.prepare('SELECT nummer FROM race WHERE id = ?').get(55773).nummer, 1);
+  db.stäng();
+});
+
+test('race.nummer sparas och skrivs över vid om-synk', () => {
+  const db = nyDb();
+  db.sparaLopp({ ...LOPP, race: { ...LOPP.race, nummer: 3 } }, 'eventor');
+  assert.equal(db.rå.prepare('SELECT nummer FROM race WHERE id = ?').get(55773).nummer, 3);
+  db.sparaLopp({ ...LOPP, race: { ...LOPP.race, nummer: 4 } }, 'eventor');
+  assert.equal(db.rå.prepare('SELECT nummer FROM race WHERE id = ?').get(55773).nummer, 4);
+  db.stäng();
+});
+
+test('säkerställKolumn lägger till en saknad kolumn och är en no-op andra gången', () => {
+  // En handgjord tabell utan kolumnen — då provas migrationsvägen utan att någon
+  // fil behöver skrivas, precis som en gammal databas ser ut vid uppgradering.
+  const rå = new DatabaseSync(':memory:');
+  rå.exec('CREATE TABLE gammal (id INTEGER PRIMARY KEY)');
+  rå.prepare('INSERT INTO gammal (id) VALUES (?)').run(1);
+
+  säkerställKolumn(rå, 'gammal', 'nummer', 'INTEGER NOT NULL DEFAULT 1');
+  assert.equal(rå.prepare('SELECT nummer FROM gammal WHERE id = 1').get().nummer, 1);
+
+  rå.prepare('UPDATE gammal SET nummer = 7 WHERE id = 1').run();
+  säkerställKolumn(rå, 'gammal', 'nummer', 'INTEGER NOT NULL DEFAULT 1');
+  assert.equal(rå.prepare('SELECT nummer FROM gammal WHERE id = 1').get().nummer, 7);
+
+  rå.close();
 });

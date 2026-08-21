@@ -83,3 +83,31 @@ test('klarar även ResultList som rot', () => {
   assert.equal(lopp.length, 1);
   assert.equal(lopp[0].klasser[0].resultat.length, 3);
 });
+
+// --- Etappnummer ------------------------------------------------------------
+
+test('en endagarstävling är etapp 1', () => {
+  const [första] = tolkaResultatListList(xml);
+  assert.equal(första.race.nummer, 1);
+});
+
+test('etappnumret är etappens plats i EventRace-listan, inte ett löpnummer', () => {
+  // Slås upp på EventRaceId. Skulle vi räkna arrayindex vore svaret alltid 1,
+  // och en flerdagarstävling skulle tyst länka till fel etapp i Livelox.
+  const flerEtapper = `<ResultListList><ResultList><Event>
+      <EventId>50594</EventId><Name>O-Ringen</Name>
+      <StartDate><Date>2026-07-20</Date></StartDate>
+      <EventRace><EventRaceId>52351</EventRaceId><RaceDate><Date>2026-07-20</Date></RaceDate></EventRace>
+      <EventRace><EventRaceId>52352</EventRaceId><RaceDate><Date>2026-07-21</Date></RaceDate></EventRace>
+      <EventRace><EventRaceId>52353</EventRaceId><RaceDate><Date>2026-07-22</Date></RaceDate></EventRace>
+    </Event>
+    <ClassResult><EventClass><EventClassId>675890</EventClassId><Name>H45</Name></EventClass>
+      <PersonResult>
+        <Person><PersonName><Given>Test</Given><Family>Testsson</Family></PersonName><PersonId>1</PersonId></Person>
+        <Result><Time>30:00</Time><ResultPosition>1</ResultPosition><CompetitorStatus value="OK"/></Result>
+      </PersonResult>
+    </ClassResult></ResultList></ResultListList>`;
+  const [lopp] = tolkaResultatListList(flerEtapper);
+  assert.equal(lopp.race.id, 52351);
+  assert.equal(lopp.race.nummer, 1);
+});
