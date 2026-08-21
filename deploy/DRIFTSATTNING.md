@@ -71,6 +71,27 @@ ingen förmågepunkt och kurvan slutar växa utan att något ser trasigt ut.
 **Ännu inte schemalagt.** Jobbet behöver in i DSM Task Scheduler bredvid backupen, och det
 kräver root — se backloggen i valvet.
 
+### Efter en deploy som rör distansen (sprint/medel/lång)
+
+Kolumnen `race.distans` läggs till automatiskt vid start, men den blir **tom**.
+Distansfiltret på konkurrentsidan visar då noll lopp för varje distans, utan att något
+ser trasigt ut. Backfillen hämtar den ur Eventors kalender:
+
+```bash
+ssh mattiaswahlberg@neomeda-nas.lan \
+  "/var/packages/ContainerManager/target/usr/bin/docker exec myorienteering node tools/synka-distanser.mjs"
+```
+
+Ett anrop per månad som har lopp utan distans — cirka nittio anrop för en spegel som
+går tillbaka till 2019, mot ett per tävling om distansen hämtats via `/results/event`.
+Verktyget är idempotent och tar bara månader som fortfarande saknar något, så det går
+att köra om efter ett avbrott.
+
+Lopp som ärligt saknar distans blir kvar som `NULL`: PreO, ultralopp och filimporter
+finns inte i kalendern med en `WRSInfo/Distance`. De faller bort när man filtrerar
+i stället för att gissas in i fel fack. Räkna med att ett tiotal månader står kvar
+som "luckor" efter en lyckad körning — det är de månaderna.
+
 ### Fälla: `DATA_DIR` är `/data` i containern, inte `./data`
 
 Verktygen läser `process.env.DATA_DIR` och hamnar därför rätt. Men ett handskrivet
