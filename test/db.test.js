@@ -326,6 +326,65 @@ test('ett event med kommande anmälan behålls även utan resultat', () => {
   db.stäng();
 });
 
+test('racet för en tävling vi är anmälda till behålls — det bär datumet', () => {
+  // synkaAnmälningar lägger ett skal-race med tävlingens startdatum. Raderas det
+  // vet startsidan inte längre när tävlingen går, och en tävling som redan varit
+  // blir liggande under "kommande" för alltid.
+  const db = dbMedBåda();
+  db.rå
+    .prepare('INSERT INTO event (id, namn) VALUES (?, ?)')
+    .run(61000, 'Älghandikappen');
+  db.rå
+    .prepare('INSERT INTO race (id, event_id, namn, datum) VALUES (?, ?, ?, ?)')
+    .run(61000, 61000, '', '2026-08-20');
+  db.sparaAnmälan(61000, 121051, null);
+
+  db.gallra({ torrkör: false });
+
+  const race = db.rå.prepare('SELECT datum FROM race WHERE id = 61000').get();
+  assert.equal(race?.datum, '2026-08-20', 'datumet måste överleva gallringen');
+  db.stäng();
+});
+
+test('race utan resultat och utan anmälan gallras fortfarande bort', () => {
+  const db = dbMedBåda();
+  db.rå.prepare('INSERT INTO event (id, namn) VALUES (?, ?)').run(62000, 'Ingen bryr sig');
+  db.rå.prepare('INSERT INTO race (id, event_id, namn, datum) VALUES (?, ?, ?, ?)').run(62000, 62000, '', '2026-09-01');
+  db.gallra({ torrkör: false });
+  assert.equal(db.rå.prepare('SELECT COUNT(*) AS n FROM race WHERE id = 62000').get().n, 0);
+  db.stäng();
+});
+
+// --- Kommande anmälningar ---------------------------------------------------
+
+test('en anmälan till en tävling som redan gått är inte kommande', () => {
+  const db = nyDb();
+  db.sparaProfil(121051, 'Mattias');
+  db.rå.prepare('INSERT INTO person (id, namn) VALUES (?, ?)').run(121051, 'Mattias');
+  db.rå.prepare('INSERT INTO event (id, namn) VALUES (?, ?)').run(61000, 'Älghandikappen');
+  db.rå
+    .prepare('INSERT INTO race (id, event_id, namn, datum) VALUES (?, ?, ?, ?)')
+    .run(61000, 61000, '', '2026-08-20');
+  db.sparaAnmälan(61000, 121051, null);
+
+  assert.deepEqual(db.kommandeAnmälningar(121051, '2026-08-21'), []);
+  assert.equal(db.kommandeAnmälningar(121051, '2026-08-19').length, 1);
+  db.stäng();
+});
+
+test('en anmälan utan känt datum redovisas inte som kommande', () => {
+  // Utan datum går det inte att påstå att tävlingen ligger framåt. Hellre inget
+  // än en tävling som varit — samma princip som en påhittad sträcktid.
+  const db = nyDb();
+  db.sparaProfil(121051, 'Mattias');
+  db.rå.prepare('INSERT INTO person (id, namn) VALUES (?, ?)').run(121051, 'Mattias');
+  db.rå.prepare('INSERT INTO event (id, namn) VALUES (?, ?)').run(63000, 'Tävling utan datum');
+  db.sparaAnmälan(63000, 121051, null);
+
+  assert.deepEqual(db.kommandeAnmälningar(121051, '2026-08-21'), []);
+  db.stäng();
+});
+
 test('torrkörning rapporterar men rör ingenting', () => {
   const db = dbMedBåda();
   const före = db.antalResultat();

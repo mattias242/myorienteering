@@ -27,7 +27,7 @@ After(function () {
 /** Startar servern på port 0, som i meos-receipt — varje scenario får sin egen. */
 function startaServer(värld) {
   if (värld.server) return värld.bas;
-  const app = createApp({ db: värld.db, eventor: värld.eventor ?? null });
+  const app = createApp({ db: värld.db, eventor: värld.eventor ?? null, nu: värld.nu ?? (() => new Date()) });
   värld.server = app.listen(0);
   värld.bas = `http://127.0.0.1:${värld.server.address().port}`;
   return värld.bas;
@@ -266,6 +266,48 @@ Then('pekar Livelox-länken på klassen med etappnummer {int}', function (nummer
 
 Then('saknas externa länkar helt', function () {
   assert.equal(this.svar.länkar, null);
+});
+
+// --- Startsidan -------------------------------------------------------------
+
+/** Som synkaAnmälningar gör: skal-event, skal-race med datumet, och anmälan. */
+function anmäl(värld, eventNamn, datum) {
+  const eventId = 61000;
+  värld.db.rå.prepare('INSERT INTO event (id, namn) VALUES (?, ?)').run(eventId, eventNamn);
+  värld.db.rå.prepare('INSERT INTO person (id, namn) VALUES (?, ?)').run(1, 'Vilgot');
+  if (datum) {
+    värld.db.rå
+      .prepare('INSERT INTO race (id, event_id, namn, datum) VALUES (?, ?, ?, ?)')
+      .run(eventId, eventId, '', datum);
+  }
+  värld.db.sparaAnmälan(eventId, 1, null);
+}
+
+Given('en anmälan till {string} den {string}', function (eventNamn, datum) {
+  anmäl(this, eventNamn, datum);
+});
+
+Given('en anmälan till {string} utan känt datum', function (eventNamn) {
+  anmäl(this, eventNamn, null);
+});
+
+When('jag hämtar startsidan den {string}', async function (datum) {
+  this.nu = () => new Date(`${datum}T12:00:00Z`);
+  const bas = startaServer(this);
+  const svar = await fetch(`${bas}/api/dashboard?profil=1`);
+  assert.equal(svar.status, 200);
+  this.svar = await svar.json();
+});
+
+Then('visas {string} bland kommande tävlingar', function (eventNamn) {
+  assert.ok(
+    this.svar.kommande.some((k) => k.eventNamn === eventNamn),
+    `hittade inte ${eventNamn} i ${JSON.stringify(this.svar.kommande)}`,
+  );
+});
+
+Then('visas inga kommande tävlingar', function () {
+  assert.deepEqual(this.svar.kommande, []);
 });
 
 // --- Eventor-parsning som stödsteg -----------------------------------------

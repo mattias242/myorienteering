@@ -117,6 +117,16 @@ startar den på port 0. Env läses bara i `index.js`.
 - **Klunganalysens teckenkonvention:** `d = motpartens klockslag − mitt`. Positivt betyder
   att jag ligger *före*. Kastar man om det byter drag och häng plats, och felet syns inte
   i småklasser där alla ändå får noll.
+- **Gallringen får inte ta bort racet för en tävling vi är anmälda till.** Anmälan hänger på
+  `event`, men datumet bor på `race` — skal-racet som `synkaAnmälningar` lägger. Raderas det
+  vet startsidan inte när tävlingen går. Felet är dessutom **självläkande framåt och permanent
+  bakåt**: nästa anmälningssynk återskapar racet för tävlingar inom fönstret dag→+6 mån, men
+  aldrig för en som redan varit. Därför syntes det bara på Älghandikappen 2026-08-20, som låg
+  kvar under "kommande" i en dag innan någon märkte det.
+- **En anmälan utan känt datum är inte kommande.** `kommandeAnmälningar` hade
+  `HAVING datum IS NULL OR datum >= ?`, vilket gjorde varje datumlös anmälan evigt kommande —
+  och dolde gallringsbuggen ovan. Hellre ingen rad än en tävling som varit, samma princip som
+  hellre ingen sträcktid än en påhittad.
 - **Gallringen får aldrig ta bort klasskamrater ur en klass vi sprungit** (KRAV-20).
   Analysen behöver deras tider för sin 25 %-referens. Klassen behålls i sin helhet eller
   inte alls. `tools/gallra.mjs` torrkör som standard och vägrar helt om det inte finns
