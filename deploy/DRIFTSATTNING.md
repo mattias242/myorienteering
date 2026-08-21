@@ -71,6 +71,31 @@ ingen förmågepunkt och kurvan slutar växa utan att något ser trasigt ut.
 **Ännu inte schemalagt.** Jobbet behöver in i DSM Task Scheduler bredvid backupen, och det
 kräver root — se backloggen i valvet.
 
+### Fälla: `DATA_DIR` är `/data` i containern, inte `./data`
+
+Verktygen läser `process.env.DATA_DIR` och hamnar därför rätt. Men ett handskrivet
+`node -e` som pekar på `./data/myorienteering.db` skapar tyst en **tom** databas i
+`/app/data` och rapporterar noll rader — utan felmeddelande. Det hände under gallringen
+och såg först ut som att spegeln var tom.
+
+Använd alltid `process.env.DATA_DIR + '/myorienteering.db'` i engångskommandon mot
+containern.
+
+### Gallring (KRAV-20)
+
+```bash
+D=/var/packages/ContainerManager/target/usr/bin/docker
+/volume2/docker/myorienteering/backup.sh                  # 1. backup först, alltid
+ssh … "$D exec myorienteering node tools/gallra.mjs"      # 2. torrkörning
+ssh … "$D exec myorienteering node tools/gallra.mjs --skarpt"
+ssh … "$D exec myorienteering node tools/modellera.mjs"   # 3. obligatoriskt efteråt
+```
+
+Steg 3 är inte valfritt: `strack_svarighet` pekar annars på klasser som inte längre finns.
+
+Utfall 2026-08-21: 266 581 → 48 551 resultat, 30 134 → 11 835 personer, 158 MB → 32 MB.
+Analysen på fem stickprovsklasser var bit för bit identisk före och efter.
+
 ## Två fällor
 
 **Node 24, inte 22.** `node:sqlite` kräver experimentflagga i Node 22 — containern startar
