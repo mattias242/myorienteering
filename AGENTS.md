@@ -58,6 +58,7 @@ IOF XML-fil ──┘                    ↑ läser bara spegeln    ├ lib/anal
 | `lib/konkurrenter.js` | förslag, head-to-head, trend, insikter |
 | `lib/winsplits-facit.js` | korsvalidering mot WinSplits egen analys |
 | `lib/tid.js` | tidsparsning och formatering |
+| `lib/lankar.js` | länkarna ut till Eventor och Livelox — ren strängbyggnad |
 | `public/hjalptexter.js` | förklaringarna i gränssnittet, ren data |
 | `public/hjalp.js` | (i)-ikonerna och panelerna |
 
@@ -121,6 +122,19 @@ startar den på port 0. Env läses bara i `index.js`.
   inte alls. `tools/gallra.mjs` torrkör som standard och vägrar helt om det inte finns
   någon profil — utan profiler är "klasser en profil sprungit" tomt, och gallringen
   skulle radera hela spegeln.
+- **Externa länkar måste ha `rel="noreferrer"`.** Våra egna adresser bär `?profil=` och
+  `?race=`. Utan den skickas hela URL:en som `Referer` till Eventor och Livelox — person-id
+  och allt. Samma skäl som `data-exclude-search` på Umami-scriptet (KRAV-15).
+- **Livelox etappsuffix måste vara identiskt på båda parametrarna.** `eventExternalIdentifier`
+  och `classExternalId` bär båda `-{etappnummer}` (`0:55613-1` och `665750-1`). Skiljer de sig
+  visar Livelox fel etapp utan att klaga. Numret kommer från `race.nummer`, som `lib/eventor-xml.js`
+  slår upp på `EventRaceId` i `<Event>`-elementets `<EventRace>`-lista — **inte** på arrayindex.
+- **Flerloppsevent filas i dag under etapp 1.** `lib/eventor-xml.js` tar `EventRace[0]` för hela
+  `<ResultList>`, medan den rätta etappen per klass står i `EventClass/ClassRaceInfo/EventRaceId`.
+  Spegeln har noll flerloppsevent, så det slår inte till — men den dag ett speglas blir både
+  `race.id` och etappnumret fel, och då pekar båda de externa länkarna på fel etapp. Att gruppera
+  klasserna per `ClassRaceInfo` är nästa steg; uppslagningen på `EventRaceId` finns redan så att
+  `nummer` blir rätt automatiskt när det görs.
 - **WinSplits publicerade räkneexempel för hängindex innehåller ett räknefel** — de skriver
   `(69+100)/2 = 34,5`, vilket blir 84,5. Reglerna är entydiga, exemplet är det inte; använd
   det inte som facit.
@@ -193,9 +207,10 @@ kan inte skapa fler dockernätverk — därav `network_mode: bridge`.
 
 ## Utanför omfånget
 
-- **Livelox.** API:t kräver individuellt godkännande, förbjuder konkurrerande appar och
-  exkluderar dessutom kartor och GPS-rutter. Framtida väg: användaren exporterar sin egen
-  GPX och laddar upp den.
+- **Livelox som datakälla.** Deras **API** kräver individuellt godkännande, förbjuder
+  konkurrerande appar och exkluderar dessutom kartor och GPS-rutter. Framtida väg: användaren
+  exporterar sin egen GPX och laddar upp den. Att **länka** till deras publika visare är
+  däremot inget API-anrop och ingår (KRAV-21, `lib/lankar.js`).
 - **Anmälan.** Eventor har ingen skriv-endpoint för det. Systemet visar anmälningar och
   länkar vidare.
 - **Stafetter.** Speglas men analyseras inte — kräver en egen sträckmodell.

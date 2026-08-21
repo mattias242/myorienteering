@@ -196,19 +196,35 @@ Then('saknas bomanalys med motiveringen {string}', function (motivering) {
 
 // --- Tävlingsvyn via API:t --------------------------------------------------
 
-Given('speglade resultat för klassen {string} på {string}', function (klassNamn, eventNamn) {
+/**
+ * En speglad klass med Mattias som profil. Etapp och källa varierar mellan
+ * scenarierna — därav parametrarna i stället för tre kopior av blocket.
+ */
+function speglaKlass(värld, { klassNamn, eventNamn, nummer = 1, källa = 'eventor' }) {
   const klass = Array.from({ length: 8 }, (_, i) => löpare(i + 10, `Löpare ${i + 10}`, [...JÄMN]));
   klass[0] = löpare(1, 'Mattias', [100, 200, 150 + 95, 300, 250]);
-  this.db.sparaLopp(
+  värld.db.sparaLopp(
     {
       event: { id: 900, namn: eventNamn, arrangör: null, ändrad: null },
-      race: { id: 900, namn: '', datum: '2026-05-01' },
+      race: { id: 900, namn: '', datum: '2026-05-01', nummer },
       klasser: [{ id: 1, namn: klassNamn, resultat: klass }],
     },
-    'eventor',
+    källa,
   );
-  this.db.sparaProfil(1, 'Mattias');
-  this.mittNamn = 'Mattias';
+  värld.db.sparaProfil(1, 'Mattias');
+  värld.mittNamn = 'Mattias';
+}
+
+Given('speglade resultat för klassen {string} på {string}', function (klassNamn, eventNamn) {
+  speglaKlass(this, { klassNamn, eventNamn });
+});
+
+Given('speglade resultat för klassen {string} på {string} som etapp {int}', function (klassNamn, eventNamn, nummer) {
+  speglaKlass(this, { klassNamn, eventNamn, nummer });
+});
+
+Given('speglade resultat för klassen {string} på {string} med källan {string}', function (klassNamn, eventNamn, källa) {
+  speglaKlass(this, { klassNamn, eventNamn, källa });
 });
 
 When('jag hämtar analysen för klassen via API:t', async function () {
@@ -230,6 +246,26 @@ Then('sträckans snabbaste löpare har gul markering', function () {
 
 Then('felfri tid visas för varje löpare', function () {
   assert.ok(this.svar.löpare.every((l) => typeof l.felfriTidSek === 'number'));
+});
+
+Then('pekar Eventor-länken på tävlingen, etappen och klassen', function () {
+  const u = new URL(this.svar.länkar.eventor);
+  assert.equal(u.origin + u.pathname, 'https://eventor.orientering.se/Events/ResultList');
+  assert.equal(u.searchParams.get('eventId'), '900');
+  assert.equal(u.searchParams.get('eventRaceId'), '900');
+  assert.equal(u.searchParams.get('eventClassId'), '1');
+});
+
+Then('pekar Livelox-länken på klassen med etappnummer {int}', function (nummer) {
+  const u = new URL(this.svar.länkar.livelox);
+  assert.equal(u.origin + u.pathname, 'https://www.livelox.com/Viewer');
+  // Suffixet måste vara samma på båda parametrarna, annars visar Livelox fel etapp.
+  assert.equal(u.searchParams.get('eventExternalIdentifier'), `0:900-${nummer}`);
+  assert.equal(u.searchParams.get('classExternalId'), `1-${nummer}`);
+});
+
+Then('saknas externa länkar helt', function () {
+  assert.equal(this.svar.länkar, null);
 });
 
 // --- Eventor-parsning som stödsteg -----------------------------------------

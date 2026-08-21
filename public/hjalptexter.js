@@ -167,6 +167,18 @@ export const HJÄLP = {
       'utan underlag går inte att bedöma. Krävs minst tre analyserade lopp.',
   },
 
+  'externa-lankar': {
+    rubrik: 'Vart går länkarna?',
+    text:
+      'Eventor-länken går till den officiella resultatlistan för just den här klassen och ' +
+      'etappen. Livelox-länken går till klassens rutter, om någon lagt upp dem.\n\n' +
+      'Livelox-länken byggs **blint**: vi vet inte om de har rutter förrän du klickar, och att ' +
+      'fråga dem i förväg vore ett anrop mot dem varje gång sidan visas. Eventor gör precis ' +
+      'likadant på sin egen resultatlista. Får du ett felmeddelande betyder det att ingen ' +
+      'laddat upp någon rutt, inte att länken är trasig.\n\n' +
+      'Länkarna visas bara för lopp som kommer från Eventor. Ett KM eller en klubbträning som ' +
+      'lästs in ur en fil finns inte där.',
+  },
   synk: {
     rubrik: 'Var kommer data ifrån?',
     text:

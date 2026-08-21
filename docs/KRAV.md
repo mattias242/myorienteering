@@ -72,6 +72,19 @@ på felfri tid. Skäl: "vem är snabbast när ingen bommar" är en annan och oft
 belägg (till exempel "7 av 11 bommar låg på sträcka 1–3"). Skäl: ett råd utan underlag går inte
 att värdera, och orienteraren ska kunna avfärda det.
 
+**KRAV-21.** Från sträcktidstabellen tar jag mig vidare till klassens officiella resultatlista
+i Eventor och till klassens rutter i Livelox, utan att leta upp tävlingen på nytt. Skäl:
+analysen säger var jag tappade tid men inte var i skogen det hände, och att öppna ett annat
+system och söka fram samma tävling en gång till är steget man i praktiken hoppar över.
+
+Länkarna visas bara för lopp med källan Eventor. Ett lopp som lästs in ur en IOF-fil finns
+inte där, och `lib/iof.js` skriver dessutom in filens eventId i samma nummerrymd som Eventors
+(KRAV-4) — länken skulle alltså peka på någon annans tävling.
+
+Livelox-länken byggs blint: att i förväg fråga om de har rutter för klassen vore ett anrop
+vid visning (KRAV-1). Eventor gör likadant på sin egen resultatlista. Länkarna lämnar ingen
+referrer, eftersom våra egna adresser bär person-id (KRAV-15).
+
 ## Utveckling över tid
 
 **KRAV-17.** Jag vill veta om jag blivit bättre, skilt från om banorna varit lättare.

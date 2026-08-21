@@ -38,8 +38,10 @@ En klubbträning från MeOS eller OLA: `node tools/synka.mjs --fil resultat.xml`
 trafik och kan stänga av en nyckel som drar för mycket. Synken körs som eget jobb och
 `api_logg`-tabellen visar exakt vad vi har belastat dem med.
 
-Livelox är medvetet utanför: deras API kräver individuellt godkännande, förbjuder
-konkurrerande appar och exkluderar dessutom kartor och GPS-rutter.
+Livelox är medvetet utanför **som datakälla**: deras API kräver individuellt godkännande,
+förbjuder konkurrerande appar och exkluderar dessutom kartor och GPS-rutter. Däremot länkar
+tävlingsvyn vidare till klassens rutter hos dem, och till klassens officiella resultatlista i
+Eventor — en länk är inget API-anrop.
 
 ## Bomanalysen
 
@@ -127,6 +129,7 @@ lib/eventor-xml.js    Eventors eget XML-format
 lib/iof.js            IOF XML 3.0 (MeOS, OLA, WinSplits)
 lib/synk.js           synkjobb och filimport
 lib/konkurrenter.js   förslag, head-to-head, trend, insikter
+lib/lankar.js         länkarna ut till Eventor och Livelox
 lib/winsplits-facit.js  korsvalidering mot WinSplits
 server.js             JSON-API, createApp utan listen
 public/               fyra sidor, vanilla JS, ingen build

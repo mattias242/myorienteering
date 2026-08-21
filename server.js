@@ -7,6 +7,7 @@ import { föreslåKonkurrenter, headToHead, trend, insikter, placeringarÖverTid
 import { utveckling } from './lib/modell.js';
 import { klunganalys, tidVunnenPåHängning } from './lib/klunga.js';
 import { synkaProfil, synkaAnmälningar } from './lib/synk.js';
+import { externaLänkar } from './lib/lankar.js';
 
 const PUBLIC = fileURLToPath(new URL('./public/', import.meta.url));
 
@@ -80,14 +81,20 @@ export function createApp({ db, eventor = null, organisationId = null, nu = () =
 
       const klass = klassResultatFör(raceId, klassId);
       const analys = analyseraKlass(klass, { tröskelSek, tröskelProcent });
-      const meta = db
-        .rå.prepare(
-          `SELECT e.namn AS eventNamn, ra.datum, k.namn AS klassNamn
-           FROM race ra JOIN event e ON e.id = ra.event_id
-           JOIN klass k ON k.event_id = e.id AND k.id = ?
-           WHERE ra.id = ?`,
-        )
-        .get(klassId, raceId) ?? {};
+      // eventId, etappnummer och källa används bara för att bygga de externa
+      // länkarna (KRAV-21) och plockas därför ur meta innan resten skickas ut.
+      const { eventId, raceNummer, källa, ...meta } =
+        db
+          .rå.prepare(
+            `SELECT e.id AS eventId, e.namn AS eventNamn, ra.datum, ra.nummer AS raceNummer,
+                    k.namn AS klassNamn,
+                    (SELECT r.källa FROM resultat r
+                      WHERE r.race_id = ra.id AND r.klass_id = k.id LIMIT 1) AS källa
+             FROM race ra JOIN event e ON e.id = ra.event_id
+             JOIN klass k ON k.event_id = e.id AND k.id = ?
+             WHERE ra.id = ?`,
+          )
+          .get(klassId, raceId) ?? {};
 
       const profiler = db.profiler().map((p) => p.personId);
       const följda = new Set(profiler.flatMap((p) => db.följda(p).map((f) => f.personId)));
@@ -106,6 +113,7 @@ export function createApp({ db, eventor = null, organisationId = null, nu = () =
         ...meta,
         raceId,
         klassId,
+        länkar: externaLänkar({ eventId, raceId, klassId, raceNummer, källa }),
         ...analys,
         klunga: {
           antalMätbara: klunga.antalMätbara,

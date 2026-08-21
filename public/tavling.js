@@ -26,9 +26,35 @@ async function ladda() {
   }
 }
 
+/**
+ * Länkarna vidare till Eventor och Livelox (KRAV-21). Servern bygger adresserna och
+ * ger null när loppet inte kommer från Eventor — vyn avgör inget själv.
+ *
+ * rel="noreferrer" är inte kosmetika: våra egna adresser bär ?profil= och ?race=, och
+ * utan den skickas hela URL:en som Referer till Eventor och Livelox. Samma skäl som
+ * data-exclude-search på Umami-scriptet (KRAV-15).
+ */
+function ritaExternaLänkar(länkar) {
+  const plats = q('#externa');
+  if (!länkar) {
+    plats.hidden = true;
+    plats.innerHTML = '';
+    return;
+  }
+  const länk = (url, text) =>
+    `<a class="extern" href="${esc(url)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+  plats.innerHTML =
+    länk(länkar.eventor, 'Resultatlistan i Eventor') +
+    länk(länkar.livelox, 'Rutter i Livelox') +
+    '<span data-hjalp="externa-lankar"></span>';
+  plats.hidden = false;
+  ritaHjälp(plats);
+}
+
 function rita(data) {
   q('#rubrik').textContent = `${data.eventNamn ?? 'Tävling'} · ${data.klassNamn ?? ''} · ${data.datum ?? ''}`;
   document.title = `${data.klassNamn ?? 'Klass'} — ${data.eventNamn ?? 'MyOrienteering'}`;
+  ritaExternaLänkar(data.länkar);
 
   if (data.löpare.length === 0) {
     q('#tabell').innerHTML = '<p class="tom">Inga resultat i den här klassen.</p>';
