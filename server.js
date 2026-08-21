@@ -3,7 +3,14 @@
 import express from 'express';
 import { fileURLToPath } from 'node:url';
 import { analyseraKlass } from './lib/analys.js';
-import { föreslåKonkurrenter, headToHead, trend, insikter, placeringarÖverTid } from './lib/konkurrenter.js';
+import {
+  föreslåKonkurrenter,
+  headToHead,
+  trend,
+  insikter,
+  placeringarÖverTid,
+  konkurrentprofiler,
+} from './lib/konkurrenter.js';
 import { utveckling } from './lib/modell.js';
 import { klunganalys, tidVunnenPåHängning } from './lib/klunga.js';
 import { synkaProfil, synkaAnmälningar } from './lib/synk.js';
@@ -17,6 +24,11 @@ export function createApp({ db, eventor = null, organisationId = null, nu = () =
   app.use(express.static(PUBLIC));
 
   const idag = () => nu().toISOString().slice(0, 10);
+
+  /** Eventors egna värden, som statuskoderna. Okänt värde tolkas som "alla". */
+  const DISTANSER = new Set(['Sprint', 'Middle', 'Long']);
+  const giltigDistans = (v) => (DISTANSER.has(v) ? v : null);
+  const filtreraDistans = (lopp, distans) => (distans ? lopp.filter((l) => l.distans === distans) : lopp);
   const klassResultatFör = (raceId, klassId) => db.klassResultat(raceId, klassId);
 
   /** Profilens lopp i den form konkurrentlogiken vill ha dem. */
@@ -168,19 +180,37 @@ export function createApp({ db, eventor = null, organisationId = null, nu = () =
   );
 
   app.get('/api/person/:id/headtohead/:motId', (req, res) =>
-    svara(res, () =>
-      headToHead(minaLopp(Number(req.params.id)), klassResultatFör, Number(req.params.id), Number(req.params.motId)),
-    ),
+    svara(res, () => {
+      const personId = Number(req.params.id);
+      const lopp = filtreraDistans(minaLopp(personId), giltigDistans(req.query.distans));
+      return headToHead(lopp, klassResultatFör, personId, Number(req.params.motId));
+    }),
   );
 
   app.get('/api/foljer', (req, res) =>
     svara(res, () => {
       const personId = Number(req.query.profil);
+      const distans = giltigDistans(req.query.distans);
+      const lopp = filtreraDistans(minaLopp(personId), distans);
+      const följda = db.följda(personId);
+      const följdaId = new Set(följda.map((d) => d.personId));
+
       return {
-        följda: db.följda(personId),
-        förslag: föreslåKonkurrenter(minaLopp(personId), klassResultatFör, { nu: nu() }).filter(
-          (f) => !db.följda(personId).some((d) => d.personId === f.personId),
+        distans,
+        antalLopp: lopp.length,
+        följda,
+        förslag: föreslåKonkurrenter(lopp, klassResultatFör, { nu: nu() }).filter(
+          (f) => !följdaId.has(f.personId),
         ),
+        // Bubblorna bär både följda och förslag: diagrammet ska visa var de man
+        // redan följer ligger, annars går det inte att välja nästa med urskiljning.
+        bubblor: konkurrentprofiler(lopp, klassResultatFör, personId, {
+          nu: nu(),
+          behåll: följdaId,
+        }).map((b) => ({
+          ...b,
+          följd: följdaId.has(b.personId),
+        })),
       };
     }),
   );

@@ -85,6 +85,19 @@ Livelox-länken byggs blint: att i förväg fråga om de har rutter för klassen
 vid visning (KRAV-1). Eventor gör likadant på sin egen resultatlista. Länkarna lämnar ingen
 referrer, eftersom våra egna adresser bär person-id (KRAV-15).
 
+**KRAV-22.** Jag väljer konkurrenter genom att se dem, inte genom att läsa en lista, och
+jag kan avgränsa till sprint, medel eller lång. Diagrammet ställer motståndarens **grundfart**
+(felfri tid mot min) mot hur mycket hen **själv tappar på bommar**, med antalet gemensamma
+starter som bubbelstorlek. Skäl: en resultatlista blandar ihop två helt olika motståndare —
+den som är snabbare än jag och den som bara bommade mindre. Den förstas försprång måste jag
+träna bort, den andras kan jag ta igen genom att gå rent, och det avgör vem det är meningsfullt
+att jämföra sig med. Distansen avgör samma sak: sprintkonkurrenter och långdistanskonkurrenter
+är sällan samma personer.
+
+Distansen hämtas ur `WRSInfo` i Eventors kalender, inte per tävling — ett anrop täcker ett helt
+datumintervall (KRAV-1). Lopp utan känd distans, som PreO och klubbträningar ur fil, får ingen
+distans och faller bort när man filtrerar i stället för att gissas in i fel fack.
+
 ## Utveckling över tid
 
 **KRAV-17.** Jag vill veta om jag blivit bättre, skilt från om banorna varit lättare.

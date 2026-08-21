@@ -455,3 +455,43 @@ test('säkerställKolumn lägger till en saknad kolumn och är en no-op andra g�
 
   rå.close();
 });
+
+// --- race.distans -----------------------------------------------------------
+
+test('distansen sparas med loppet och defaultar till null', () => {
+  const db = nyDb();
+  db.sparaLopp(LOPP, 'eventor');
+  assert.equal(db.rå.prepare('SELECT distans FROM race WHERE id = ?').get(55773).distans, null);
+
+  db.sparaLopp({ ...LOPP, race: { ...LOPP.race, distans: 'Sprint' } }, 'eventor');
+  assert.equal(db.rå.prepare('SELECT distans FROM race WHERE id = ?').get(55773).distans, 'Sprint');
+  db.stäng();
+});
+
+test('en om-synk utan distans nollar inte en distans vi redan känner', () => {
+  // /results/person bär inte alltid WRSInfo. Att skriva över med null vore att
+  // tappa uppgiften varje gång ett lopp synkas om.
+  const db = nyDb();
+  db.sparaLopp({ ...LOPP, race: { ...LOPP.race, distans: 'Long' } }, 'eventor');
+  db.sparaLopp(LOPP, 'eventor');
+  assert.equal(db.rå.prepare('SELECT distans FROM race WHERE id = ?').get(55773).distans, 'Long');
+  db.stäng();
+});
+
+test('sättRaceDistans fyller på i efterhand och rör bara distansen', () => {
+  const db = nyDb();
+  db.sparaLopp(LOPP, 'eventor');
+  assert.equal(db.sättRaceDistans([{ raceId: 55773, distans: 'Middle' }, { raceId: 999, distans: 'Long' }]), 1);
+  const rad = db.rå.prepare('SELECT distans, datum, nummer FROM race WHERE id = ?').get(55773);
+  assert.deepEqual({ ...rad }, { distans: 'Middle', datum: '2026-03-22', nummer: 1 });
+  db.stäng();
+});
+
+test('månader som saknar distans listas för backfill', () => {
+  const db = nyDb();
+  db.sparaLopp(LOPP, 'eventor');
+  db.sparaLopp({ ...LOPP, event: { ...LOPP.event, id: 70000 },
+    race: { id: 70001, namn: '', datum: '2025-06-14', distans: 'Sprint' } }, 'eventor');
+  assert.deepEqual(db.månaderUtanDistans(), ['2026-03']);
+  db.stäng();
+});

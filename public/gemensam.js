@@ -234,3 +234,90 @@ export function trendGraf(punkter, { högreÄrBättre = true, band = false, tren
     <g fill="currentColor" opacity="${många ? 0.45 : 1}">${prickar}</g>
   </svg>`;
 }
+
+/**
+ * Bubbeldiagram över konkurrenter (KRAV-22).
+ *
+ * x = grundfart, hur snabba de är på felfri tid jämfört med dig. Vänster är
+ * snabbare. y = hur mycket de själva tappar på bommar. Bubblans storlek är
+ * antalet gemensamma starter, alltså hur mycket underlag punkten vilar på.
+ *
+ * Läsanvisning: uppe till vänster sitter de som är snabbare än du men bommar —
+ * dem slår du genom att gå rent. Nere till vänster sitter de som är snabbare
+ * *och* felfria, och där finns ingen genväg.
+ *
+ * Skalorna kapas vid 90:e percentilen så att ett enda katastroflopp inte trycker
+ * ihop alla andra i ett hörn. Kapade punkter klistras mot kanten, som i trendgrafen.
+ */
+export function bubbelGraf(bubblor) {
+  if (bubblor.length === 0) {
+    return '<p class="tom">Inga gemensamma lopp att rita ännu.</p>';
+  }
+
+  const b = 340;
+  const h = 220;
+  const vä = 44;
+  const hö = 14;
+  const upp = 22;
+  const ned = 34;
+
+  const kvant = (tal, andel) => {
+    const s = [...tal].sort((x, y) => x - y);
+    return s[Math.min(s.length - 1, Math.floor(andel * s.length))];
+  };
+
+  const maxX = Math.max(60, kvant(bubblor.map((p) => Math.abs(p.grundfartSek)), 0.9));
+  const maxY = Math.max(60, kvant(bubblor.map((p) => p.bomtidSek), 0.9));
+  const klamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+  const px = (v) => vä + ((klamp(v, -maxX, maxX) + maxX) / (2 * maxX)) * (b - vä - hö);
+  const py = (v) => h - ned - (klamp(v, 0, maxY) / maxY) * (h - upp - ned);
+  const radie = (n) => Math.min(11, 3 + Math.sqrt(n) * 1.8);
+
+  const mmss = (sek) => {
+    const m = Math.floor(Math.abs(sek) / 60);
+    const s = Math.abs(sek) % 60;
+    return m > 0 ? `${m}:${String(s).padStart(2, '0')}` : `${s} s`;
+  };
+
+  const nollinje =
+    `<line x1="${px(0).toFixed(1)}" y1="${upp}" x2="${px(0).toFixed(1)}" y2="${h - ned}" ` +
+    `class="axel" stroke-dasharray="3 3"/>`;
+  const basinje = `<line x1="${vä}" y1="${h - ned}" x2="${b - hö}" y2="${h - ned}" class="axel"/>`;
+
+  const yTopp =
+    `<line x1="${vä - 3}" y1="${py(maxY).toFixed(1)}" x2="${vä}" y2="${py(maxY).toFixed(1)}" class="axel"/>` +
+    `<text x="${vä - 6}" y="${(py(maxY) + 3).toFixed(1)}" class="tick" text-anchor="end">${mmss(maxY)}</text>`;
+
+  const xTick = (v) =>
+    `<text x="${px(v).toFixed(1)}" y="${h - ned + 13}" class="tick" text-anchor="middle">` +
+    `${v === 0 ? '0' : `${v > 0 ? '+' : '−'}${mmss(v)}`}</text>`;
+
+  const punkter = [...bubblor]
+    // Stora bubblor först, så att små inte försvinner under dem.
+    .sort((x, y) => y.gemensammaStarter - x.gemensammaStarter)
+    .map((p) => {
+      const snabbare = p.grundfartSek < 0;
+      const titel =
+        `${p.namn}${p.organisation ? ` (${p.organisation})` : ''} — ` +
+        `${p.grundfartSek === 0 ? 'lika snabb som du' : `${mmss(p.grundfartSek)} ${snabbare ? 'snabbare' : 'långsammare'}`}` +
+        ` i grunden, bommar ${mmss(p.bomtidSek)} per lopp, ${p.gemensammaStarter} möten`;
+      return (
+        `<circle class="bubbla ${p.följd ? 'foljd' : 'forslag'}" data-person="${p.personId}" ` +
+        `cx="${px(p.grundfartSek).toFixed(1)}" cy="${py(p.bomtidSek).toFixed(1)}" r="${radie(p.gemensammaStarter).toFixed(1)}">` +
+        `<title>${esc(titel)}</title></circle>`
+      );
+    })
+    .join('');
+
+  return (
+    `<svg class="bubbel" viewBox="0 0 ${b} ${h}" role="img" aria-label="Konkurrenter efter grundfart och bomtid">` +
+    `${basinje}${nollinje}` +
+    `${yTopp}` +
+    `${xTick(-maxX)}${xTick(0)}${xTick(maxX)}` +
+    `<text x="0" y="10" class="tick">↑ bommad tid per lopp</text>` +
+    `<text x="${vä}" y="${h - 4}" class="tick">← snabbare</text>` +
+    `<text x="${b - hö}" y="${h - 4}" class="tick" text-anchor="end">långsammare →</text>` +
+    `${punkter}</svg>`
+  );
+}

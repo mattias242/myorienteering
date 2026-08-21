@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { tolkaResultatListList } from '../lib/eventor-xml.js';
+import { tolkaResultatListList, tolkaEventlista } from '../lib/eventor-xml.js';
 
 const xml = readFileSync(new URL('./fixtures/resultat-person.xml', import.meta.url), 'utf8');
 
@@ -110,4 +110,72 @@ test('etappnumret är etappens plats i EventRace-listan, inte ett löpnummer', (
   const [lopp] = tolkaResultatListList(flerEtapper);
   assert.equal(lopp.race.id, 52351);
   assert.equal(lopp.race.nummer, 1);
+});
+
+// --- Distans (sprint/medel/lång) --------------------------------------------
+// Eventor sätter attributet raceDistance bara när loppet är Long, men
+// WRSInfo/Distance finns på varje EventRace — även på en klubbtävling.
+// Därför läses distansen därifrån.
+
+test('distansen läses ur WRSInfo, inte ur raceDistance-attributet', () => {
+  // Eventor sätter raceDistance="Long" bara på långdistanser och utelämnar det
+  // annars. WRSInfo/Distance finns på båda, så bara den ger ett svar för medel.
+  const medWrs = `<ResultListList><ResultList><Event>
+      <EventId>1</EventId><Name>Medeldistansen</Name>
+      <StartDate><Date>2026-05-01</Date></StartDate>
+      <EventRace><EventRaceId>2</EventRaceId><RaceDate><Date>2026-05-01</Date></RaceDate>
+        <WRSInfo><EventRaceId>2</EventRaceId><Distance>Middle</Distance></WRSInfo></EventRace>
+    </Event>
+    <ClassResult><EventClass><EventClassId>3</EventClassId><Name>H45</Name></EventClass>
+      <PersonResult>
+        <Person><PersonName><Given>A</Given><Family>B</Family></PersonName><PersonId>1</PersonId></Person>
+        <Result><Time>30:00</Time><CompetitorStatus value="OK"/></Result>
+      </PersonResult>
+    </ClassResult></ResultList></ResultListList>`;
+  assert.equal(tolkaResultatListList(medWrs)[0].race.distans, 'Middle');
+});
+
+test('fixturen utan WRSInfo ger null — distansen gissas aldrig', () => {
+  assert.equal(tolkaResultatListList(xml)[0].race.distans, null);
+});
+
+test('saknas WRSInfo blir distansen null, aldrig en gissning', () => {
+  const utan = `<ResultListList><ResultList><Event>
+      <EventId>1</EventId><Name>Klubbträning</Name>
+      <StartDate><Date>2026-05-01</Date></StartDate>
+      <EventRace><EventRaceId>2</EventRaceId><RaceDate><Date>2026-05-01</Date></RaceDate></EventRace>
+    </Event>
+    <ClassResult><EventClass><EventClassId>3</EventClassId><Name>H45</Name></EventClass>
+      <PersonResult>
+        <Person><PersonName><Given>A</Given><Family>B</Family></PersonName><PersonId>1</PersonId></Person>
+        <Result><Time>30:00</Time><CompetitorStatus value="OK"/></Result>
+      </PersonResult>
+    </ClassResult></ResultList></ResultListList>`;
+  assert.equal(tolkaResultatListList(utan)[0].race.distans, null);
+});
+
+test('tolkaEventlista ger distans per etapp ur en EventList', () => {
+  const lista = `<EventList>
+    <Event><EventId>10</EventId><Name>Sprinten</Name>
+      <EventRace><EventRaceId>101</EventRaceId>
+        <WRSInfo><EventRaceId>101</EventRaceId><Distance>Sprint</Distance></WRSInfo></EventRace>
+    </Event>
+    <Event><EventId>11</EventId><Name>Tvådagars</Name>
+      <EventRace><EventRaceId>111</EventRaceId>
+        <WRSInfo><EventRaceId>111</EventRaceId><Distance>Middle</Distance></WRSInfo></EventRace>
+      <EventRace><EventRaceId>112</EventRaceId>
+        <WRSInfo><EventRaceId>112</EventRaceId><Distance>Long</Distance></WRSInfo></EventRace>
+    </Event>
+  </EventList>`;
+  assert.deepEqual(tolkaEventlista(lista), [
+    { raceId: 101, distans: 'Sprint' },
+    { raceId: 111, distans: 'Middle' },
+    { raceId: 112, distans: 'Long' },
+  ]);
+});
+
+test('tolkaEventlista hoppar över etapper utan distans', () => {
+  const lista = `<EventList><Event><EventId>10</EventId>
+    <EventRace><EventRaceId>101</EventRaceId></EventRace></Event></EventList>`;
+  assert.deepEqual(tolkaEventlista(lista), []);
 });

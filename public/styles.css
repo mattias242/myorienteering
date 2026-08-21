@@ -274,3 +274,15 @@ table.strackor tfoot .namn { font-weight: 600; }
 header h1 .marke { font-weight: 600; vertical-align: middle; margin-left: 0.35rem; }
 
 .klunga-marke { color: var(--accent); font-weight: 600; }
+
+/* Bubbeldiagram över konkurrenter (KRAV-22). Bubblorna måste förbli runda, så
+   ingen preserveAspectRatio="none" här — till skillnad från trendgrafen. */
+.bubbel { width: 100%; height: auto; display: block; overflow: visible; }
+.bubbel .axel { stroke: var(--ram); stroke-width: 1; }
+.bubbel .tick { fill: var(--svag); font-size: 9px; }
+.bubbel .bubbla { cursor: pointer; }
+.bubbel .foljd { fill: var(--accent); fill-opacity: 0.75; stroke: var(--accent); stroke-width: 1; }
+.bubbel .forslag { fill: var(--accent); fill-opacity: 0.08; stroke: var(--accent); stroke-width: 1.5; }
+.bubbel .bubbla:hover { fill-opacity: 0.95; }
+
+.distansval { display: flex; gap: 0.4rem; flex-wrap: wrap; }

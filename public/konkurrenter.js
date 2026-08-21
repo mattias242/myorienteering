@@ -1,4 +1,13 @@
-import { q, esc, hämta, formateraDiff, aktivProfil, ritaHuvud, visaAktivProfil } from './gemensam.js';
+import {
+  q,
+  esc,
+  hämta,
+  formateraDiff,
+  aktivProfil,
+  ritaHuvud,
+  visaAktivProfil,
+  bubbelGraf,
+} from './gemensam.js';
 import { ritaHjälp } from './hjalp.js';
 
 ritaHuvud('Konkurrenter', 'konkurrenter.html');
@@ -7,16 +16,31 @@ ritaHjälp();
 
 const profil = aktivProfil();
 
+// Eventors egna värden i adressen, svenska etiketter i knappen — samma skäl som
+// att statuskoderna lagras oöversatta.
+const DISTANSER = [
+  ['', 'Alla'],
+  ['Sprint', 'Sprint'],
+  ['Middle', 'Medel'],
+  ['Long', 'Lång'],
+];
+let valdDistans = '';
+
 async function ladda() {
   if (!profil) {
     q('#foljda').innerHTML = '<p class="tom">Välj en profil på startsidan först.</p>';
     q('#forslag').innerHTML = '';
     return;
   }
+  ritaDistansval();
   try {
-    const data = await hämta(`/api/foljer?profil=${profil}`);
+    const data = await hämta(`/api/foljer?profil=${profil}&distans=${valdDistans}`);
     ritaFöljda(data.följda);
     ritaFörslag(data.förslag);
+    ritaBubblor(data.bubblor);
+    q('#distansnot').textContent = valdDistans
+      ? `${data.antalLopp} av dina lopp är ${etikett(valdDistans).toLowerCase()}distans.`
+      : `${data.antalLopp} lopp. Lopp utan känd distans — PreO, klubbträningar — faller bort när du filtrerar.`;
   } catch (fel) {
     q('#foljda').innerHTML = `<p class="fel">Kunde inte hämta: ${esc(fel.message)}</p>`;
   }
@@ -63,6 +87,25 @@ function ritaFörslag(förslag) {
     .join('');
 }
 
+const etikett = (värde) => DISTANSER.find(([v]) => v === värde)?.[1] ?? 'Alla';
+
+function ritaDistansval() {
+  q('#distansval').innerHTML = DISTANSER.map(
+    ([värde, text]) =>
+      `<button class="liten ${värde === valdDistans ? 'primar' : ''}" data-distans="${värde}">${text}</button>`,
+  ).join('');
+}
+
+function ritaBubblor(bubblor) {
+  q('#bubblor').innerHTML = bubbelGraf(bubblor ?? []);
+  const följda = (bubblor ?? []).filter((b) => b.följd).length;
+  q('#bubbelnyckel').innerHTML =
+    (bubblor ?? []).length === 0
+      ? ''
+      : `Fylld = du följer (${följda}). Ring = förslag. Bubblans storlek är antal möten. ` +
+        'Tryck på en bubbla för att jämföra.';
+}
+
 async function visaJämförelse(motId, namn) {
   const kort = q('#h2h-kort');
   kort.hidden = false;
@@ -70,7 +113,7 @@ async function visaJämförelse(motId, namn) {
   q('#h2h').innerHTML = '<p class="tom">Laddar…</p>';
   kort.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   try {
-    const h = await hämta(`/api/person/${profil}/headtohead/${motId}`);
+    const h = await hämta(`/api/person/${profil}/headtohead/${motId}?distans=${valdDistans}`);
     if (h.antal === 0) {
       q('#h2h').innerHTML = '<p class="tom">Ni har inga gemensamma lopp i spegeln.</p>';
       return;
@@ -111,8 +154,23 @@ async function visaJämförelse(motId, namn) {
 }
 
 document.addEventListener('click', async (e) => {
+  // Bubblorna är i SVG och är inga knappar — de hanteras före knappgrenen.
+  const bubbla = e.target.closest('.bubbla');
+  if (bubbla) {
+    const titel = bubbla.querySelector('title')?.textContent ?? '';
+    await visaJämförelse(Number(bubbla.dataset.person), titel.split(' —')[0]);
+    return;
+  }
+
   const knapp = e.target.closest('button');
   if (!knapp) return;
+
+  if (knapp.dataset.distans !== undefined) {
+    valdDistans = knapp.dataset.distans;
+    q('#h2h-kort').hidden = true;
+    await ladda();
+    return;
+  }
 
   if (knapp.dataset.folj) {
     await hämta('/api/foljer', {

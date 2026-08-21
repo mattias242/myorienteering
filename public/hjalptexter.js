@@ -179,6 +179,24 @@ export const HJÄLP = {
       'Länkarna visas bara för lopp som kommer från Eventor. Ett KM eller en klubbträning som ' +
       'lästs in ur en fil finns inte där.',
   },
+  bubbeldiagram: {
+    rubrik: 'Hur läser jag bubblorna?',
+    text:
+      'Vågrätt: hur snabb motståndaren är **när ingen av er bommar** — er felfria tid ' +
+      'jämförd. Till vänster om den streckade linjen är de snabbare än du, till höger ' +
+      'långsammare.\n\n' +
+      'Lodrätt: hur mycket de **själva** tappar på bommar i ett normallopp. Högt upp ' +
+      'betyder att de ofta bommar, inte att de är dåliga.\n\n' +
+      'Det är därför de två axlarna är värda var sitt håll: **uppe till vänster** sitter ' +
+      'de som är snabbare än du men slarvar — dem slår du genom att gå rent, utan att bli ' +
+      'snabbare. **Nere till vänster** sitter de som är både snabbare och felfria, och där ' +
+      'finns ingen genväg. En resultatlista blandar ihop de två.\n\n' +
+      'Bubblans storlek är antalet gemensamma starter, alltså hur mycket punkten är värd. ' +
+      'En liten bubbla vilar på två lopp och kan flytta sig mycket nästa gång.\n\n' +
+      'Båda värdena är medianer, så ett enda katastroflopp flyttar ingen tvärs över ' +
+      'diagrammet. Skalorna kapas vid de yttersta tio procenten; den som ligger utanför ' +
+      'klistras mot kanten.',
+  },
   synk: {
     rubrik: 'Var kommer data ifrån?',
     text:

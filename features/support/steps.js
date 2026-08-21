@@ -268,6 +268,51 @@ Then('saknas externa länkar helt', function () {
   assert.equal(this.svar.länkar, null);
 });
 
+// --- Konkurrentval (KRAV-22) ------------------------------------------------
+
+Given('två speglade sprintlopp där {string} är snabbare men bommar', function (namn) {
+  const jämn = [100, 200, 150, 300, 250];
+  for (const [raceId, datum] of [[901, '2026-05-01'], [902, '2026-06-01']]) {
+    const klass = Array.from({ length: 7 }, (_, i) => löpare(i + 10, `Löpare ${i + 10}`, [...jämn]));
+    klass.unshift(löpare(1, 'Mattias', [...jämn]));
+    // Snabbare på varje sträcka utom en, där hen tappar två minuter.
+    klass.push(löpare(2, namn, [90, 180, 135 + 120, 270, 225]));
+    this.db.sparaLopp(
+      {
+        event: { id: raceId, namn: `Sprinten ${raceId}`, arrangör: null, ändrad: null },
+        race: { id: raceId, namn: '', datum, distans: 'Sprint' },
+        klasser: [{ id: 1, namn: 'H45', resultat: klass }],
+      },
+      'eventor',
+    );
+  }
+  this.nu = () => new Date('2026-06-15T12:00:00Z');
+});
+
+When('jag hämtar konkurrenterna via API:t', async function () {
+  const bas = startaServer(this);
+  this.svar = await (await fetch(`${bas}/api/foljer?profil=1`)).json();
+});
+
+When('jag hämtar konkurrenterna för distansen {string}', async function (distans) {
+  const bas = startaServer(this);
+  this.svar = await (await fetch(`${bas}/api/foljer?profil=1&distans=${distans}`)).json();
+});
+
+Then('har {string} negativ grundfart', function (namn) {
+  const b = this.svar.bubblor.find((x) => x.namn === namn);
+  assert.ok(b, `ingen bubbla för ${namn} i ${JSON.stringify(this.svar.bubblor)}`);
+  assert.ok(b.grundfartSek < 0, `grundfart ${b.grundfartSek} skulle vara negativ`);
+});
+
+Then('har {string} en bomtid över noll', function (namn) {
+  assert.ok(this.svar.bubblor.find((x) => x.namn === namn).bomtidSek > 0);
+});
+
+Then('finns inga bubblor', function () {
+  assert.deepEqual(this.svar.bubblor, []);
+});
+
 // --- Startsidan -------------------------------------------------------------
 
 /** Som synkaAnmälningar gör: skal-event, skal-race med datumet, och anmälan. */

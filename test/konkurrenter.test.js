@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { föreslåKonkurrenter, headToHead, trend, insikter } from '../lib/konkurrenter.js';
+import { föreslåKonkurrenter, headToHead, trend, insikter, konkurrentprofiler } from '../lib/konkurrenter.js';
 
 const NU = new Date('2026-08-21');
 
@@ -111,4 +111,53 @@ test('för få lopp ger inga insikter', () => {
   const lopp = [{ raceId: 1, klassId: 1, personId: 1, datum: '2026-05-01' }];
   const t = insikter(lopp, () => klassMed([250, 200, 150, 300, 250]), 1);
   assert.deepEqual(t.insikter, []);
+});
+
+// --- Konkurrentprofiler (bubbeldiagrammet) ----------------------------------
+// Två axlar som säger olika saker: grundfart är hur snabb motståndaren är när
+// ingen bommar, bomtid är hur mycket hen själv tappar. Den som är snabbare men
+// bommar mer är slagbar genom att gå rent — det syns inte i en resultatlista.
+
+/** Jag går rent, Bommaren är snabbare i grunden men tappar en halvminut. */
+function klassMedBommare() {
+  const jämn = [100, 200, 150, 300, 250];
+  return [
+    löpare(1, 'Mattias', [...jämn]),
+    löpare(2, 'Bommaren', [90, 180, 135 + 120, 270, 225]),
+    löpare(3, 'Jämna Jansson', [102, 204, 153, 306, 255]),
+    ...Array.from({ length: 6 }, (_, i) => löpare(i + 10, `Löpare ${i + 10}`, [...jämn])),
+  ];
+}
+
+const TVÅ_LOPP = [
+  { raceId: 1, klassId: 1, personId: 1, datum: '2026-05-01' },
+  { raceId: 2, klassId: 1, personId: 1, datum: '2026-06-01' },
+];
+
+test('grundfart är negativ för den som är snabbare än jag på felfri tid', () => {
+  const profiler = konkurrentprofiler(TVÅ_LOPP, () => klassMedBommare(), 1, { nu: NU });
+  const bommaren = profiler.find((p) => p.namn === 'Bommaren');
+  assert.ok(bommaren.grundfartSek < 0, `förväntade negativ grundfart, fick ${bommaren.grundfartSek}`);
+});
+
+test('bomtiden är motståndarens egen tidsförlust, inte skillnaden mot mig', () => {
+  const profiler = konkurrentprofiler(TVÅ_LOPP, () => klassMedBommare(), 1, { nu: NU });
+  assert.ok(profiler.find((p) => p.namn === 'Bommaren').bomtidSek > 60);
+  assert.equal(profiler.find((p) => p.namn === 'Jämna Jansson').bomtidSek, 0);
+});
+
+test('profilen räknar med hur många gånger vi mötts', () => {
+  const profiler = konkurrentprofiler(TVÅ_LOPP, () => klassMedBommare(), 1, { nu: NU });
+  assert.ok(profiler.every((p) => p.gemensammaStarter === 2));
+  assert.ok(!profiler.some((p) => p.personId === 1), 'jag själv är ingen konkurrent');
+});
+
+test('den man mött bara en gång får ingen bubbla', () => {
+  const ett = [{ raceId: 1, klassId: 1, personId: 1, datum: '2026-05-01' }];
+  assert.deepEqual(konkurrentprofiler(ett, () => klassMedBommare(), 1, { nu: NU }), []);
+});
+
+test('lopp utan tillräckligt underlag ger ingen bubbla', () => {
+  const liten = [löpare(1, 'Mattias', [100, 200]), löpare(2, 'Ensam', [110, 210])];
+  assert.deepEqual(konkurrentprofiler(TVÅ_LOPP, () => liten, 1, { nu: NU }), []);
 });
