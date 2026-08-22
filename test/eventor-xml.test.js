@@ -214,12 +214,22 @@ test('samma löpare kan bära två stafettsträckor i samma lag', () => {
   );
 });
 
+test('ett lag utan giltig sluttid får ingen påhittad', () => {
+  // Verifierat skarpt: OK Gipen 1 felstämplade på sista sträckan. Väggklockan
+  // (mål minus start) gav 1:38:15, men laget har ingen giltig totaltid alls.
+  const felstämplat = stafettXml.replace('<TeamStatus value="OK" />', '<TeamStatus value="MisPunch" />');
+  const [lopp] = tolkaResultatListList(felstämplat);
+  const lag = lopp.klasser[0].lag.find((l) => l.namn === 'Stenungsunds OK 1');
+  assert.equal(lag.status, 'MisPunch');
+  assert.equal(lag.tidSek, null);
+});
+
 test('lagets totaltid räknas ur klockslagen, inte ur <Time>', () => {
   // Eventor skriver sista sträckans tid i <TeamResult><Time>. Verifierat skarpt:
   // 45:55 stod där medan laget sprang 2:21:38.
   const [lopp] = tolkaResultatListList(stafettXml);
   const lag = lopp.klasser[0].lag.find((l) => l.namn === 'Stenungsunds OK 1');
-  assert.equal(lag.tidSek, 1291 + 1509 + 1093 + 1185, 'summan av sträckorna, inte 19:45');
+  assert.equal(lag.tidSek, 1291 + 1509 + 1093 + 1185, 'lagets ackumulerade tid, inte 19:45');
   assert.equal(lag.placering, 2);
   assert.equal(lag.status, 'OK');
 });

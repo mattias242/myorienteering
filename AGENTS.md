@@ -130,8 +130,13 @@ startar den på port 0. Env läses bara i `index.js`.
 - **Ett lag identifieras av namn *plus* nummerlapp.** Verifierat skarpt: "Eds SK 1" fanns
   två gånger i klass D 21, ett med status OK och ett som inte startade. Bara lagnamnet som
   nyckel slog ihop dem och tappade det ena.
-- **`<TeamResult><Time>` är inte lagets totaltid** utan sista sträckans. Verifierat: `45:55`
-  stod där medan laget sprang 2:21:38. Totaltiden räknas ur `FinishTime − StartTime`.
+- **`<TeamResult><Time>` är inte lagets totaltid** utan sista sträckans — mätt på 219 lag
+  stämde det i 216, och det var aldrig summan. Eventors eget format har ingen publicerad DTD
+  eller XSD. I **IOF XML 3.0**, som Eventor lämnar på `/results/event/iofxml`, finns inget
+  `<Time>` på `TeamResult` alls: lagets tid ligger i `OverallResult` på sista sträckan. Det
+  är den vi läser. Räkna den **inte** som mål minus start — vid omstart hoppar väggklockan
+  över gapet, och för ett felstämplat lag hittar den på en tid som inte finns. Korsvaliderat
+  mot IOF 3.0 för samma tävling: noll avvikelser.
 - **Samma löpare kan bära flera stafettsträckor.** Fyrasträckorsstafetter körs regelmässigt
   av två löpare saxat — sträcka 1 och 3 mot 2 och 4. Därför ingår `stafettsträcka` i
   `idx_resultat_nyckel`, och därför måste det gamla tabellvillkoret byggas bort

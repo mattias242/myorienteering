@@ -649,3 +649,18 @@ test('två lag med samma namn i samma klass skriver inte över varandra', () => 
   assert.deepEqual(lag.map((l) => l.bibnummer), ['12', '14']);
   db.stäng();
 });
+
+test('antalIKlassen räknar även lagsträckor — annars hämtas stafetten om för alltid', () => {
+  // Synkens cachningskontroll frågar hur mycket av klassen som redan är speglad.
+  // klassResultat filtrerar bort lagrader (KRAV-24), så den kan inte användas till
+  // det: en speglad stafett hade sett tom ut och hämtats om vid varje synk (KRAV-1).
+  const db = nyDb();
+  db.sparaLopp(STAFETT, 'eventor');
+  assert.equal(db.klassResultat(42345, 612345).length, 0, 'analysvägen ska vara tom');
+  assert.equal(db.antalIKlassen(42345, 612345), 4, 'men klassen är speglad');
+
+  db.sparaLopp(LOPP, 'eventor');
+  assert.equal(db.antalIKlassen(55773, 661116), 2);
+  assert.equal(db.antalIKlassen(1, 1), 0, 'okänd klass');
+  db.stäng();
+});
