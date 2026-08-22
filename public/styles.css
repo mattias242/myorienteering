@@ -450,3 +450,22 @@ details.utan-bommar summary {
 .bubbel .bubbla:hover { fill-opacity: 0.92; }
 
 .distansval { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+/* --- Klubbvyn (KRAV-25) ---------------------------------------------------- */
+
+.stapelrad { display: flex; align-items: center; gap: 0.6rem; padding: 0.28rem 0; }
+.stapeletikett { width: 3.6rem; flex: none; font-size: 0.82rem; color: var(--svag); }
+.stapelspår { flex: 1; height: 0.85rem; background: var(--bakgrund); border-radius: 3px; overflow: hidden; }
+.stapelfyllnad { display: block; height: 100%; background: var(--accent); opacity: 0.75; }
+.stapeltal { width: 3rem; flex: none; text-align: right; font-size: 0.82rem; }
+
+/* Befolkningspyramid. Delad skala på båda sidor — annars går de inte att jämföra. */
+.pyramidrad { display: flex; align-items: center; gap: 0.4rem; padding: 0.22rem 0; }
+.pyramidvänster, .pyramidhöger { flex: 1; display: flex; height: 0.9rem; }
+.pyramidvänster { justify-content: flex-end; }
+.pyramidetikett { width: 3.4rem; flex: none; text-align: center; font-size: 0.75rem; color: var(--svag); }
+.pyramidstapel { display: block; height: 100%; border-radius: 2px; }
+.pyramidstapel.kvinnor { background: var(--accent); opacity: 0.72; }
+.pyramidstapel.man { background: var(--skog); opacity: 0.85; }
+.stapel-legend i.kvinnor { background: var(--accent); opacity: 0.72; }
+.stapel-legend i.man { background: var(--skog); opacity: 0.85; }

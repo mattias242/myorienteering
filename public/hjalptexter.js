@@ -214,6 +214,43 @@ export const HJÄLP = {
       'ett annat format än de individuella loppen, och vi läser bara det senare. En knapp som ' +
       'alltid gav tomt hade varit ett löfte vi inte kan hålla.',
   },
+  'aktiva-per-ar': {
+    rubrik: 'Vem räknas som aktiv?',
+    text:
+      'Den som sprungit **minst ett lopp** under året, räknat en gång oavsett hur många ' +
+      'starter det blev. En stafett räknas som en tävling även om man sprang fyra sträckor.\n\n' +
+      'Talet vilar på vad som finns speglat, inte på medlemsregistret. Har någon sprungit ' +
+      'tävlingar som aldrig hämtats hem syns hen inte här. Innevarande år är förstås inte ' +
+      'färdigt — jämför det med föregående år först i november.',
+  },
+  alderspyramid: {
+    rubrik: 'Hur läses pyramiden?',
+    text:
+      'Kvinnor åt vänster, män åt höger, och **samma skala på båda sidor** — annars går ' +
+      'sidorna inte att jämföra, vilket är hela poängen med formen.\n\n' +
+      'Åldern är den man fyller i år, precis som orienteringens klasser räknar. Bara ' +
+      'medlemmar som faktiskt sprungit något lopp finns med.\n\n' +
+      'Födelseåret hämtas ur klubbens egen medlemslista och lagras bara för klubbens egna ' +
+      'medlemmar. Eventor lämnar ändå bara året, aldrig datumet. Saknas året redovisas ' +
+      'personen separat under staplarna i stället för att gissas in i en grupp.',
+  },
+  'nya-i-ar': {
+    rubrik: 'Vad räknas som ny?',
+    text:
+      'Första **speglade** loppet ligger i år. Det är inte samma sak som första loppet ' +
+      'någonsin: spegeln går bara tillbaka så långt som den synkats, så en medlem som ' +
+      'sprungit i tjugo år men vars äldsta hämtade lopp är från i år räknas som ny här.\n\n' +
+      'Listan blir tillförlitlig först när klubbens historik är speglad tillräckligt långt bakåt.',
+  },
+  slutade: {
+    rubrik: 'Vad betyder "inte synts"?',
+    text:
+      'Sista speglade loppet ligger mer än tolv månader tillbaka. Det behöver inte betyda ' +
+      'att någon slutat — man kan vara skadad, föräldraledig eller ha sprungit tävlingar ' +
+      'som inte hämtats hem.\n\n' +
+      'Listan är alltså en fråga att ställa, inte ett svar: **vilka är det värt att höra av ' +
+      'sig till?**',
+  },
   synk: {
     rubrik: 'Var kommer data ifrån?',
     text:

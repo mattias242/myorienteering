@@ -30,21 +30,30 @@ const eventor = skapaEventor({ nyckel: process.env.EVENTOR_API_KEY, db });
 const idag = new Date().toISOString().slice(0, 10);
 const från = `${new Date().getFullYear() - ÅR_BAKÅT}-${idag.slice(5)}`;
 
-/** Medlemslistan hämtas som mest en gång per dygn och lagras lokalt. */
+/**
+ * Medlemslistan hämtas som mest en gång per dygn och lagras lokalt.
+ * `--tvinga-lista` hämtar ändå — behövs när ett nytt fält tillkommit på medlemmarna,
+ * eftersom dygnsspärren annars gör att det står tomt till i morgon.
+ */
 async function medlemmar() {
   const senast = db.synkCursor('eventor', 'medlemslista');
   const lokala = db.rå
     .prepare('SELECT id, namn FROM person WHERE organisation_id = ? ORDER BY namn')
     .all(ORG);
 
-  if (senast === idag && lokala.length > 0) return lokala;
+  if (senast === idag && lokala.length > 0 && !finns('tvinga-lista')) return lokala;
 
   const färska = await eventor.medlemmar(ORG);
   const skriv = db.rå.prepare(
     'INSERT INTO person (id, namn, organisation_id) VALUES (?, ?, ?) ON CONFLICT(id) DO UPDATE SET namn = excluded.namn, organisation_id = excluded.organisation_id',
   );
   db.rå.exec('BEGIN');
-  for (const m of färska) skriv.run(m.id, m.namn, ORG);
+  for (const m of färska) {
+    skriv.run(m.id, m.namn, ORG);
+    // Födelseår och kön lagras bara här, för den egna klubbens medlemmar (KRAV-25).
+    // Resultatspeglingen ser samma uppgifter för 30 000 främmande löpare och rör dem inte.
+    db.sparaMedlemsuppgifter(m.id, { födelseår: m.födelseår, kön: m.kön });
+  }
   db.rå.exec('COMMIT');
   db.sättSynkCursor('eventor', 'medlemslista', idag);
 

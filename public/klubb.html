@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klubben — MyOrienteering</title>
+<link rel="stylesheet" href="styles.css">
+  <!-- Umami (egen instans). data-exclude-search utelämnar query-strängen:
+       våra adresser bär person-id (?profil=, ?race=) och de hör inte hemma i statistik. -->
+  <script defer src="https://umami.neomeda.se/script.js" data-website-id="049a5255-6173-4faf-8894-2e2c5762acbb" data-exclude-search="true"></script>
+</head>
+<body>
+<main>
+  <div class="kort">
+    <h2>Sammanfattning</h2>
+    <div class="nyckeltal" id="nyckeltal"><p class="tom">Laddar…</p></div>
+  </div>
+
+  <div class="kort">
+    <h2>Aktiva medlemmar per år <span data-hjalp="aktiva-per-ar"></span></h2>
+    <div id="aktiva"><p class="tom">Laddar…</p></div>
+  </div>
+
+  <div class="kort">
+    <h2>Åldersfördelning <span data-hjalp="alderspyramid"></span></h2>
+    <div id="aldrar"><p class="tom">Laddar…</p></div>
+  </div>
+
+  <div class="kort">
+    <h2>Nya i år <span data-hjalp="nya-i-ar"></span></h2>
+    <div id="nya"><p class="tom">Laddar…</p></div>
+  </div>
+
+  <div class="kort">
+    <h2>Inte synts på ett år <span data-hjalp="slutade"></span></h2>
+    <div id="slutade"><p class="tom">Laddar…</p></div>
+  </div>
+
+  <div class="kort">
+    <h2>Vad klubben springer</h2>
+    <div id="distanser"><p class="tom">Laddar…</p></div>
+  </div>
+</main>
+<script type="module" src="klubb.js"></script>
+</body>
+</html>

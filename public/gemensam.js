@@ -99,6 +99,7 @@ export function navigering(aktiv) {
     ['index.html', 'Översikt'],
     ['person.html', 'Min utveckling'],
     ['konkurrenter.html', 'Konkurrenter'],
+    ['klubb.html', 'Klubben'],
   ];
   return `<nav>${sidor
     .map(([fil, namn]) => `<a href="${fil}${p}" class="${fil === aktiv ? 'aktiv' : ''}">${namn}</a>`)

@@ -114,6 +114,19 @@ bomanalys på det underlaget vore inte osäker utan påhittad, och samma princip
 KRAV-7. Sträckans totaltid är däremot jämförbar: gafflingsvarianterna är konstruerade för att
 vara lika långa.
 
+**KRAV-25.** Klubben ser sin egen sammansättning: hur många som är aktiva över åren, hur
+åldrarna fördelar sig, vilka som är nya och vilka som slutat synas, och vad klubben faktiskt
+springer. Skäl: det är styrelsens frågor, inte löparens, och ingen av dem går att svara på i
+en vy som utgår från en enskild person. Återväxten syns först när åldrarna ställs bredvid
+varandra.
+
+Födelseår och kön lagras **bara för den egna klubbens medlemmar**, och hämtas ur den
+medlemslista vi redan läser — ingen ny trafik. Eventor lämnar ändå bara året, aldrig datumet.
+Skäl: spegeln bär personuppgifter om drygt 30 000 löpare som aldrig bett om att finnas där
+(KRAV-15), och att veta deras ålder och kön behövs inte för någon fråga systemet ställer.
+Klubbens egna medlemmar är en annan sak: det är klubbens egna uppgifter, och de finns redan
+i medlemsregistret.
+
 ## Utveckling över tid
 
 **KRAV-17.** Jag vill veta om jag blivit bättre, skilt från om banorna varit lättare.

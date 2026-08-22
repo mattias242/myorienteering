@@ -27,7 +27,12 @@ After(function () {
 /** Startar servern på port 0, som i meos-receipt — varje scenario får sin egen. */
 function startaServer(värld) {
   if (värld.server) return värld.bas;
-  const app = createApp({ db: värld.db, eventor: värld.eventor ?? null, nu: värld.nu ?? (() => new Date()) });
+  const app = createApp({
+    db: värld.db,
+    eventor: värld.eventor ?? null,
+    organisationId: värld.organisationId ?? null,
+    nu: värld.nu ?? (() => new Date()),
+  });
   värld.server = app.listen(0);
   värld.bas = `http://127.0.0.1:${värld.server.address().port}`;
   return värld.bas;
@@ -266,6 +271,57 @@ Then('pekar Livelox-länken på klassen med etappnummer {int}', function (nummer
 
 Then('saknas externa länkar helt', function () {
   assert.equal(this.svar.länkar, null);
+});
+
+// --- Klubbvyn (KRAV-25) -----------------------------------------------------
+
+function klubblopp(eventId, datum, deltagare) {
+  return {
+    event: { id: eventId, namn: `Tävling ${eventId}`, arrangör: null, ändrad: null },
+    race: { id: eventId, namn: '', datum, distans: 'Middle' },
+    klasser: [
+      {
+        id: 1,
+        namn: 'H45',
+        lag: [],
+        resultat: deltagare.map((id) => ({
+          person: { id, namn: `Löpare ${id}`, organisationId: 361, organisation: 'Stenungsunds OK' },
+          tidSek: 1800, status: 'OK', godkänd: true, splits: [],
+        })),
+      },
+    ],
+  };
+}
+
+Given('speglade klubblopp 2024, 2025 och 2026', function () {
+  this.db.sparaLopp(klubblopp(1, '2024-05-01', [10, 11, 12]), 'eventor');
+  this.db.sparaLopp(klubblopp(2, '2025-05-01', [10, 11]), 'eventor');
+  this.db.sparaLopp(klubblopp(3, '2026-05-01', [10, 13]), 'eventor');
+  for (const [id, år, kön] of [[10, 1980, 'M'], [11, 2012, 'F'], [12, 1955, 'M'], [13, 1980, 'F']]) {
+    this.db.sparaMedlemsuppgifter(id, { födelseår: år, kön });
+  }
+  this.organisationId = 361;
+});
+
+Given('en medlem utan känt födelseår', function () {
+  this.db.sparaLopp(klubblopp(4, '2026-06-01', [99]), 'eventor');
+});
+
+When('jag hämtar klubbstatistiken via API:t', async function () {
+  const bas = startaServer(this);
+  const svar = await fetch(`${bas}/api/klubb`);
+  assert.equal(svar.status, 200);
+  this.svar = await svar.json();
+});
+
+Then('var {int} medlemmar aktiva {int}', function (antal, år) {
+  const rad = this.svar.aktivaPerÅr.find((r) => r.år === år);
+  assert.ok(rad, `inget utfall för ${år}`);
+  assert.equal(rad.antal, antal);
+});
+
+Then('redovisas {int} medlem utan födelseår separat', function (antal) {
+  assert.equal(this.svar.utanFödelseår, antal);
 });
 
 // --- Stafett (KRAV-23, KRAV-24) ---------------------------------------------

@@ -14,6 +14,7 @@ import {
 } from './lib/konkurrenter.js';
 import { utveckling } from './lib/modell.js';
 import { klunganalys, tidVunnenPåHängning } from './lib/klunga.js';
+import { klubbstatistik } from './lib/klubb.js';
 import { synkaProfil, synkaAnmälningar } from './lib/synk.js';
 import { externaLänkar } from './lib/lankar.js';
 
@@ -242,6 +243,15 @@ export function createApp({ db, eventor = null, organisationId = null, nu = () =
     db.avfölj(Number(profil), Number(personId));
     res.json({ ok: true });
   });
+
+  // Klubbens sammansättning (KRAV-25). Organisationen tas ur konfigurationen,
+  // inte ur adressen: vyn handlar om den egna klubben, inte om vilken som helst.
+  app.get('/api/klubb', (req, res) =>
+    svara(res, () => {
+      if (!organisationId) return { fel: 'ingen klubb konfigurerad' };
+      return klubbstatistik(db, organisationId, { nu: nu() });
+    }),
+  );
 
   app.get('/api/synkstatus', (req, res) =>
     svara(res, () => ({ status: db.synkStatus(), senasteAnrop: db.apiLogg(10) })),

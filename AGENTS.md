@@ -63,6 +63,7 @@ IOF XML-fil ──┘                    ↑ läser bara spegeln    ├ lib/anal
 | `lib/lankar.js` | länkarna ut till Eventor och Livelox — ren strängbyggnad |
 | `public/styles.css` | designsystemet — palett, typografi, skal |
 | `public/fonts.css` | självhostade @font-face, genererad |
+| `lib/klubb.js` | klubbens sammansättning — aktiva, åldrar, nya och slutade |
 | `public/hjalptexter.js` | förklaringarna i gränssnittet, ren data |
 | `public/hjalp.js` | (i)-ikonerna och panelerna |
 
@@ -125,6 +126,11 @@ startar den på port 0. Env läses bara i `index.js`.
   är den lättaste fällan i hela stafettstödet: `s.nyckel`, `antal_sträckor` och
   `strack_svarighet` handlar alla om sträckan mellan två kontroller, medan `stafettsträcka`
   är etappen en löpare springer i ett lag. Korta aldrig ned det.
+- **Födelseår och kön lagras bara för den egna klubbens medlemmar** (KRAV-25), ur
+  medlemslistan. Resultatspeglingen ser samma uppgifter för 30 000 främmande löpare och får
+  aldrig skriva dem — spegeln har ingen fråga som behöver dem. Eventor lämnar ändå bara året.
+  Medlemslistan hämtas som mest en gång per dygn; `--tvinga-lista` behövs när ett nytt fält
+  tillkommit, annars står det tomt till i morgon.
 - **Lagsträckor hör inte hemma i loppistan heller.** `db.resultatFörPerson` utelämnar dem
   som standard. Analysen kan inte ge dem underlag, så de visades som "för litet underlag" med
   noll i klassen och länkade till en tom sträcktidstabell — det läses som en misslyckad analys,
