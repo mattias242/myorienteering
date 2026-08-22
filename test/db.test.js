@@ -664,3 +664,28 @@ test('antalIKlassen räknar även lagsträckor — annars hämtas stafetten om f
   assert.equal(db.antalIKlassen(1, 1), 0, 'okänd klass');
   db.stäng();
 });
+
+test('stafettsträckans ordning sparas — 25mannas parallella sträckor', () => {
+  const db = nyDb();
+  const parallellt = {
+    ...STAFETT,
+    klasser: [{
+      ...STAFETT.klasser[0],
+      resultat: [
+        { person: { id: 200010, namn: 'En Trea' }, tidSek: 2110, status: 'OK', godkänd: true,
+          lagNamn: 'Stenungsunds OK 1', lagNyckel: 'Stenungsunds OK 1', stafettsträcka: 3,
+          stafettsträckaOrdning: 1, splits: [] },
+        { person: { id: 200011, namn: 'Annan Trea' }, tidSek: 2415, status: 'OK', godkänd: true,
+          lagNamn: 'Stenungsunds OK 1', lagNyckel: 'Stenungsunds OK 1', stafettsträcka: 3,
+          stafettsträckaOrdning: 2, splits: [] },
+      ],
+    }],
+  };
+  db.sparaLopp(parallellt, 'eventor');
+  const rader = db.rå
+    .prepare('SELECT person_id, stafettsträcka, stafettsträcka_ordning FROM resultat ORDER BY stafettsträcka_ordning')
+    .all();
+  assert.equal(rader.length, 2, 'båda löparna på sträcka 3 ska finnas');
+  assert.deepEqual(rader.map((r) => r.stafettsträcka_ordning), [1, 2]);
+  db.stäng();
+});

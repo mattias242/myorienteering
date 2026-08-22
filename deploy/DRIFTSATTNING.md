@@ -92,6 +92,19 @@ finns inte i kalendern med en `WRSInfo/Distance`. De faller bort när man filtre
 i stället för att gissas in i fel fack. Räkna med att ett tiotal månader står kvar
 som "luckor" efter en lyckad körning — det är de månaderna.
 
+### Efter en deploy som lägger till ett fält på stafettresultat
+
+En vanlig synk hoppar över tävlingar som redan är speglade (KRAV-1), så ett nytt fält
+förblir tomt för alltid. Hämta om just stafetterna i stället:
+
+```bash
+ssh mattiaswahlberg@neomeda-nas.lan \
+  "/var/packages/ContainerManager/target/usr/bin/docker exec myorienteering node tools/uppdatera-stafetter.mjs"
+```
+
+Ett anrop per stafettävling, inte per profil. Verktyget listar själv vilka som saknar
+fältet och är idempotent — går det att köra om efter ett avbrott.
+
 ### Fälla: `DATA_DIR` är `/data` i containern, inte `./data`
 
 Verktygen läser `process.env.DATA_DIR` och hamnar därför rätt. Men ett handskrivet

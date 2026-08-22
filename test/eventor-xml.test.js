@@ -290,3 +290,40 @@ test('två lag med samma namn i samma klass hålls isär på nummerlappen', () =
   );
   assert.equal(new Set(lopp.klasser[0].lag.map((l) => l.nyckel)).size, 2, 'nycklarna måste skilja sig');
 });
+
+test('parallella stafettsträckor skiljs åt av LegOrder', () => {
+  // 25manna har flera löpare på samma sträcknummer samtidigt — verifierat i
+  // spegeln hade ett lag fyra löpare på sträcka 3 och tre på sträcka 4.
+  // Sträcknumret ensamt säger då inte vilken bana det var.
+  const parallellt = `<ResultListList><ResultList><Event>
+      <EventId>50301</EventId><Name>25manna</Name>
+      <StartDate><Date>2025-10-11</Date></StartDate>
+      <EventRace><EventRaceId>52000</EventRaceId><RaceDate><Date>2025-10-11</Date></RaceDate></EventRace>
+    </Event>
+    <ClassResult><EventClass><EventClassId>700001</EventClassId><Name>Elit</Name></EventClass>
+      <TeamResult><TeamName>Kombinationslaget 2</TeamName><BibNumber>236</BibNumber>
+        <TeamStatus value="OK" /><ResultPosition>236</ResultPosition>
+        <TeamMemberResult>
+          <Person><PersonName><Given>En</Given><Family>Trea</Family></PersonName><PersonId>200010</PersonId></Person>
+          <Leg>3</Leg><LegOrder>1</LegOrder><Time>35:10</Time><CompetitorStatus value="OK" />
+          <OverallResult><Time>1:30:00</Time><ResultPosition>236</ResultPosition></OverallResult>
+        </TeamMemberResult>
+        <TeamMemberResult>
+          <Person><PersonName><Given>Annan</Given><Family>Trea</Family></PersonName><PersonId>200011</PersonId></Person>
+          <Leg>3</Leg><LegOrder>2</LegOrder><Time>40:15</Time><CompetitorStatus value="OK" />
+          <OverallResult><Time>1:35:00</Time><ResultPosition>236</ResultPosition></OverallResult>
+        </TeamMemberResult>
+      </TeamResult></ClassResult></ResultList></ResultListList>`;
+  const [lopp] = tolkaResultatListList(parallellt);
+  const treor = lopp.klasser[0].resultat.filter((r) => r.stafettsträcka === 3);
+  assert.equal(treor.length, 2);
+  assert.deepEqual(
+    treor.map((r) => r.stafettsträckaOrdning),
+    [1, 2],
+  );
+});
+
+test('en vanlig stafettsträcka har ordning 1', () => {
+  const [lopp] = tolkaResultatListList(stafettXml);
+  assert.ok(lopp.klasser[0].resultat.every((r) => r.stafettsträckaOrdning === 1));
+});

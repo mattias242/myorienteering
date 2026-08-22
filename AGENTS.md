@@ -24,6 +24,7 @@ node tools/korsvalidera-winsplits.mjs     # mät analysen mot WinSplits facit
 node tools/modellera.mjs                  # anpassa förmågemodellen mot spegeln
 node tools/utvardera-modell.mjs           # mät modellen mot dagens beräkning
 node tools/gallra.mjs                     # torrkör uppgiftsminimering (--skarpt raderar)
+node tools/uppdatera-stafetter.mjs        # hämta om stafetter när ett fält tillkommit
 node tools/spike-eventor.mjs              # prova API:erna med riktig nyckel
 ```
 
@@ -127,6 +128,9 @@ startar den på port 0. Env läses bara i `index.js`.
   `lag_id IS NULL` just därför. Stafettbanor är gafflade — på en uppmätt DM-stafett hade nio
   löpare på samma sträcka sju olika kontrollmängder — och analysen förutsätter samma bana.
   Utan spärren blir bomanalysen tyst fel (KRAV-24). Lagens sträckor läses med `lagResultat`.
+- **25manna har parallella stafettsträckor.** Flera löpare i samma lag springer sträcka 3
+  samtidigt, på olika banor. `LegOrder` skiljer dem, och utan den är "sträcka 3" inte en bana
+  utan flera — då går den inte att jämföra mellan lag. Sparas som `stafettsträcka_ordning`.
 - **Ett lag identifieras av namn *plus* nummerlapp.** Verifierat skarpt: "Eds SK 1" fanns
   två gånger i klass D 21, ett med status OK och ett som inte startade. Bara lagnamnet som
   nyckel slog ihop dem och tappade det ena.
