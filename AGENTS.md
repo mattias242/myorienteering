@@ -119,6 +119,11 @@ startar den på port 0. Env läses bara i `index.js`.
 - **Klunganalysens teckenkonvention:** `d = motpartens klockslag − mitt`. Positivt betyder
   att jag ligger *före*. Kastar man om det byter drag och häng plats, och felet syns inte
   i småklasser där alla ändå får noll.
+- **Prestationsindex kräver underlag, precis som bomflaggan.** En sträcka bara en löpare
+  sprungit har sig själv som referens: `topp` blir hens egen tid och `pi` exakt 1,0. Utan
+  spärren späds normalprestationen ut mot 1 av påhittade ettor och analysen blir *tyst fel*
+  i stället för utebliven. Uppstår vid extrastämplingar — och skulle uppstå på varje gafflad
+  bana, vilket är hela skälet till att stafett inte får analyseras per kontrollsträcka.
 - **Gallringen får inte ta bort racet för en tävling vi är anmälda till.** Anmälan hänger på
   `event`, men datumet bor på `race` — skal-racet som `synkaAnmälningar` lägger. Raderas det
   vet startsidan inte när tävlingen går. Felet är dessutom **självläkande framåt och permanent

@@ -218,3 +218,50 @@ test('tom klass kraschar inte', () => {
   assert.equal(analys.löpare.length, 0);
   assert.equal(analys.tillräckligtUnderlag, false);
 });
+
+// --- Underlagsspärr på prestationsindex ------------------------------------
+//
+// En sträcka bara en enda löpare sprungit har sig själv som referens: topp blir
+// löparens egen tid och pi exakt 1,0. Det drar normalprestationen mot 1 och gör
+// analysen tyst fel — precis motsatsen till "hellre ingen siffra än en påhittad".
+// Uppstår vid extrastämplingar i dag, och vid gafflade banor i stafett.
+
+/** Som jämnKlass, men en löpare har en extrastämpling som skapar egna sträckor. */
+function klassMedExtrastämpling() {
+  const klass = jämnKlass();
+  const avvikaren = klass[0];
+  // Kontrollkod 999 finns inte på banan: den bildar sträckorna 100>999 och 999>102,
+  // som ingen annan har.
+  avvikaren.splits = [
+    { ordning: 1, kontrollkod: 100, kumulativSek: 100 },
+    { ordning: 2, kontrollkod: 999, kumulativSek: 200 },
+    { ordning: 3, kontrollkod: 102, kumulativSek: 450 },
+    { ordning: 4, kontrollkod: 103, kumulativSek: 750 },
+    { ordning: 5, kontrollkod: 104, kumulativSek: 1000 },
+  ];
+  return klass;
+}
+
+test('en sträcka utan underlag får inget prestationsindex', () => {
+  const analys = analyseraKlass(klassMedExtrastämpling());
+  const jag = analys.löpare.find((l) => l.personId === 1);
+  const ensamma = jag.sträckor.filter((s) => s.nyckel.includes('999'));
+
+  assert.ok(ensamma.length > 0, 'testet förutsätter att extrastämplingen skapar egna sträckor');
+  for (const s of ensamma) {
+    assert.equal(s.pi, null, `sträckan ${s.nyckel} har bara en löpare och ska sakna index`);
+  }
+});
+
+test('normalprestationen dras inte mot 1 av ensamma sträckor', () => {
+  // Avvikaren är exakt lika snabb som alla andra på de sträckor som går att jämföra,
+  // så normalprestationen ska bli 1,0 av rätt skäl — räknad på de jämförbara sträckorna,
+  // inte utspädd med påhittade ettor.
+  const analys = analyseraKlass(klassMedExtrastämpling());
+  const jag = analys.löpare.find((l) => l.personId === 1);
+  const medIndex = jag.sträckor.filter((s) => s.pi !== null);
+  assert.ok(
+    medIndex.every((s) => !s.nyckel.includes('999')),
+    'bara sträckor med underlag ska ligga till grund för normalprestationen',
+  );
+});

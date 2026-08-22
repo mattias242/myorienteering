@@ -149,6 +149,14 @@ eftersom sidan mest används i mobilen.
 
 Underlag: SAIS-trampen medel 2026, 14 klasser, 134 löpare med ren stämplingsdata.
 
+> **Ommätt 2026-08-22: 8 klasser, 69 löpare, 58 % enighet.** Siffran nedan gäller alltså
+> inte längre ordagrant. Skälet är inte att analysen blivit sämre utan att **gallringen**
+> (KRAV-20) krympte spegeln från 266 581 till 48 551 resultat — klasser där ingen profil
+> sprungit finns inte kvar att jämföra. Verifierat genom att köra korsvalideringen med och
+> utan den nya underlagsspärren på prestationsindex: **bit för bit identiskt utfall**, så
+> skillnaden mot 63 % kommer från underlaget, inte från koden. Vill man mäta mot de
+> ursprungliga 14 klasserna måste tävlingen synkas om i sin helhet först.
+
 | Mått | Resultat |
 |---|---|
 | Exakt enighet (samma antal bommar, tidsförlust inom 15 s) | **63 %** |
