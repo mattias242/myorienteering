@@ -689,3 +689,20 @@ test('stafettsträckans ordning sparas — 25mannas parallella sträckor', () =>
   assert.deepEqual(rader.map((r) => r.stafettsträcka_ordning), [1, 2]);
   db.stäng();
 });
+
+test('resultatFörPerson lämnar stafettsträckor utanför som standard', () => {
+  // Stafetter har ingen vy än, och en lagsträcka i "Senaste lopp" landar i en tom
+  // sträcktidstabell — den ser ut som en misslyckad analys, inte som en stafett.
+  const db = nyDb();
+  db.sparaLopp(LOPP, 'eventor');
+  db.sparaLopp(STAFETT, 'eventor');
+
+  const utan = db.resultatFörPerson(200003);
+  assert.deepEqual(utan, [], 'saxade löparen har bara stafettsträckor');
+  assert.equal(db.resultatFörPerson(121051).length, 1, 'individuella lopp rörs inte');
+
+  const med = db.resultatFörPerson(200003, { inkluderaLag: true });
+  assert.equal(med.length, 2, 'stafettvyn kan be om dem');
+  assert.deepEqual(med.map((r) => r.stafettsträcka).sort(), [1, 3]);
+  db.stäng();
+});

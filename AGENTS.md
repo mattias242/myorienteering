@@ -125,6 +125,10 @@ startar den på port 0. Env läses bara i `index.js`.
   är den lättaste fällan i hela stafettstödet: `s.nyckel`, `antal_sträckor` och
   `strack_svarighet` handlar alla om sträckan mellan två kontroller, medan `stafettsträcka`
   är etappen en löpare springer i ett lag. Korta aldrig ned det.
+- **Lagsträckor hör inte hemma i loppistan heller.** `db.resultatFörPerson` utelämnar dem
+  som standard. Analysen kan inte ge dem underlag, så de visades som "för litet underlag" med
+  noll i klassen och länkade till en tom sträcktidstabell — det läses som en misslyckad analys,
+  inte som en stafett. `{ inkluderaLag: true }` för den som vill ha dem.
 - **Lagsträckor får aldrig in i `analyseraKlass`.** `db.klassResultat` filtrerar på
   `lag_id IS NULL` just därför. Stafettbanor är gafflade — på en uppmätt DM-stafett hade nio
   löpare på samma sträcka sju olika kontrollmängder — och analysen förutsätter samma bana.
