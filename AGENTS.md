@@ -119,6 +119,23 @@ startar den på port 0. Env läses bara i `index.js`.
 - **Klunganalysens teckenkonvention:** `d = motpartens klockslag − mitt`. Positivt betyder
   att jag ligger *före*. Kastar man om det byter drag och häng plats, och felet syns inte
   i småklasser där alla ändå får noll.
+- **"Sträcka" betyder kontrollsträcka. Stafettsträckan heter `stafettsträcka`.** Homonymen
+  är den lättaste fällan i hela stafettstödet: `s.nyckel`, `antal_sträckor` och
+  `strack_svarighet` handlar alla om sträckan mellan två kontroller, medan `stafettsträcka`
+  är etappen en löpare springer i ett lag. Korta aldrig ned det.
+- **Lagsträckor får aldrig in i `analyseraKlass`.** `db.klassResultat` filtrerar på
+  `lag_id IS NULL` just därför. Stafettbanor är gafflade — på en uppmätt DM-stafett hade nio
+  löpare på samma sträcka sju olika kontrollmängder — och analysen förutsätter samma bana.
+  Utan spärren blir bomanalysen tyst fel (KRAV-24). Lagens sträckor läses med `lagResultat`.
+- **Ett lag identifieras av namn *plus* nummerlapp.** Verifierat skarpt: "Eds SK 1" fanns
+  två gånger i klass D 21, ett med status OK och ett som inte startade. Bara lagnamnet som
+  nyckel slog ihop dem och tappade det ena.
+- **`<TeamResult><Time>` är inte lagets totaltid** utan sista sträckans. Verifierat: `45:55`
+  stod där medan laget sprang 2:21:38. Totaltiden räknas ur `FinishTime − StartTime`.
+- **Samma löpare kan bära flera stafettsträckor.** Fyrasträckorsstafetter körs regelmässigt
+  av två löpare saxat — sträcka 1 och 3 mot 2 och 4. Därför ingår `stafettsträcka` i
+  `idx_resultat_nyckel`, och därför måste det gamla tabellvillkoret byggas bort
+  (`säkerställResultatnyckel`).
 - **Prestationsindex kräver underlag, precis som bomflaggan.** En sträcka bara en löpare
   sprungit har sig själv som referens: `topp` blir hens egen tid och `pi` exakt 1,0. Utan
   spärren späds normalprestationen ut mot 1 av påhittade ettor och analysen blir *tyst fel*
@@ -250,10 +267,8 @@ kan inte skapa fler dockernätverk — därav `network_mode: bridge`.
   däremot inget API-anrop och ingår (KRAV-21, `lib/lankar.js`).
 - **Anmälan.** Eventor har ingen skriv-endpoint för det. Systemet visar anmälningar och
   länkar vidare.
-- **Stafetter.** Speglas **inte alls**, till skillnad från vad den här punkten tidigare
-  påstod. Eventor levererar stafettresultat som `<TeamResult>` med `<TeamMemberResult>` per
-  sträcka, och `lib/eventor-xml.js` läser bara `<PersonResult>`. En klass som bara innehåller
-  lag får därför noll resultat och filtreras bort utan ett ord. De fyra tävlingar i spegeln
-  som heter "stafett" bär bara de individuella öppna klasser som gick vid sidan av.
-  Att få in dem kräver `<TeamResult>`-parsning, en modell för sträcka och växling, och en
-  omsynk — därav ingen stafettknapp i distansfiltret.
+- **Stafettanalys per kontrollsträcka.** Lagen och deras sträcktider speglas (KRAV-23), men
+  banorna är gafflade och grupperna små, så bomanalys per kontroll går inte att göra ärligt
+  (KRAV-24). Stafett analyseras på sträckans totaltid. Tidigare stod här att stafetter inte
+  speglades alls — det gällde till och med 2026-08-22.
+

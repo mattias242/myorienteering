@@ -98,6 +98,22 @@ Distansen hämtas ur `WRSInfo` i Eventors kalender, inte per tävling — ett an
 datumintervall (KRAV-1). Lopp utan känd distans, som PreO och klubbträningar ur fil, får ingen
 distans och faller bort när man filtrerar i stället för att gissas in i fel fack.
 
+**KRAV-23.** Stafetterna finns i spegeln som lag och sträckor, inte bara som tomma
+tävlingar. Skäl: en klubbstafett är för många den enda tävlingen på hela året man springer
+för någon annan än sig själv, och i dag är den osynlig — en medlem som bara sprungit stafett
+finns inte ens som profil. Ett lag identifieras av tävling, klass och lagnamn; lagnamnet
+och inte klubben, eftersom kombinationslag över klubbgränser är vanliga
+("Centrum OK / … / Stenungsunds OK 2"). Samma löpare kan springa flera sträckor i samma lag
+— fyrasträckorsstafetter körs regelmässigt av två löpare saxat — och spegeln måste rymma det
+utan att den ena skriver över den andra (KRAV-2).
+
+**KRAV-24.** Stafett analyseras på sträckans totaltid, aldrig per kontrollsträcka. Skäl:
+stafettbanor är gafflade, och gafflingsgrupperna är små — på en uppmätt DM-stafett hade nio
+löpare på samma sträcka sju olika kontrollmängder, med som mest två löpare i en grupp. En
+bomanalys på det underlaget vore inte osäker utan påhittad, och samma princip gäller som i
+KRAV-7. Sträckans totaltid är däremot jämförbar: gafflingsvarianterna är konstruerade för att
+vara lika långa.
+
 ## Utveckling över tid
 
 **KRAV-17.** Jag vill veta om jag blivit bättre, skilt från om banorna varit lättare.

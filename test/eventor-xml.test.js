@@ -179,3 +179,104 @@ test('tolkaEventlista hoppar över etapper utan distans', () => {
     <EventRace><EventRaceId>101</EventRaceId></EventRace></Event></EventList>`;
   assert.deepEqual(tolkaEventlista(lista), []);
 });
+
+// --- Stafett (KRAV-23) ------------------------------------------------------
+
+const stafettXml = readFileSync(new URL('./fixtures/resultat-stafett.xml', import.meta.url), 'utf8');
+
+test('lagklasser plockas upp — de föll tidigare bort utan ett ord', () => {
+  const [lopp] = tolkaResultatListList(stafettXml);
+  assert.equal(lopp.klasser.length, 1);
+  assert.equal(lopp.klasser[0].namn, 'H165');
+  assert.equal(lopp.klasser[0].resultat.length, 7, 'fyra sträckor i ett lag, tre i det andra');
+});
+
+test('varje lagsträcka bär lagnamn och stafettsträcka', () => {
+  const [lopp] = tolkaResultatListList(stafettXml);
+  const mina = lopp.klasser[0].resultat.filter((r) => r.lagNamn === 'Stenungsunds OK 1');
+  assert.deepEqual(
+    mina.map((r) => r.stafettsträcka),
+    [1, 2, 3, 4],
+  );
+});
+
+test('samma löpare kan bära två stafettsträckor i samma lag', () => {
+  // Fyrasträckorsstafetter körs regelmässigt av två löpare saxat.
+  const [lopp] = tolkaResultatListList(stafettXml);
+  const saxad = lopp.klasser[0].resultat.filter((r) => r.person.id === 200003);
+  assert.deepEqual(
+    saxad.map((r) => r.stafettsträcka),
+    [1, 3],
+  );
+  assert.deepEqual(
+    saxad.map((r) => r.tidSek),
+    [1291, 1093],
+  );
+});
+
+test('lagets totaltid räknas ur klockslagen, inte ur <Time>', () => {
+  // Eventor skriver sista sträckans tid i <TeamResult><Time>. Verifierat skarpt:
+  // 45:55 stod där medan laget sprang 2:21:38.
+  const [lopp] = tolkaResultatListList(stafettXml);
+  const lag = lopp.klasser[0].lag.find((l) => l.namn === 'Stenungsunds OK 1');
+  assert.equal(lag.tidSek, 1291 + 1509 + 1093 + 1185, 'summan av sträckorna, inte 19:45');
+  assert.equal(lag.placering, 2);
+  assert.equal(lag.status, 'OK');
+});
+
+test('kombinationslag identifieras på lagnamnet, inte på klubben', () => {
+  const [lopp] = tolkaResultatListList(stafettXml);
+  assert.deepEqual(
+    lopp.klasser[0].lag.map((l) => l.namn).sort(),
+    ['Grannklubbens OK 1', 'Stenungsunds OK 1'],
+  );
+});
+
+test('växlingsplacering och lagets placering efter sträckan följer med', () => {
+  const [lopp] = tolkaResultatListList(stafettXml);
+  const sista = lopp.klasser[0].resultat.find(
+    (r) => r.lagNamn === 'Stenungsunds OK 1' && r.stafettsträcka === 4,
+  );
+  assert.equal(sista.placering, 3, 'placering på stafettsträckan');
+  assert.equal(sista.lagplaceringEfter, 2, 'lagets placering efter växeln');
+});
+
+test('en sträcka som inte startade bär status men ingen tid', () => {
+  const [lopp] = tolkaResultatListList(stafettXml);
+  const utebliven = lopp.klasser[0].resultat.find((r) => r.person.id === 200007);
+  assert.equal(utebliven.status, 'DidNotStart');
+  assert.equal(utebliven.godkänd, false);
+  assert.equal(utebliven.tidSek, null);
+});
+
+test('sträcktider läses även för lag', () => {
+  const [lopp] = tolkaResultatListList(stafettXml);
+  const första = lopp.klasser[0].resultat.find(
+    (r) => r.lagNamn === 'Stenungsunds OK 1' && r.stafettsträcka === 1,
+  );
+  assert.equal(första.splits.length, 6);
+  assert.equal(första.splits[0].kontrollkod, 71);
+});
+
+test('individuella lopp får varken lag eller stafettsträcka', () => {
+  const [lopp] = tolkaResultatListList(xml);
+  const r = lopp.klasser[0].resultat[0];
+  assert.equal(r.lagNamn, undefined);
+  assert.equal(r.stafettsträcka, undefined);
+  assert.deepEqual(lopp.klasser[0].lag, []);
+});
+
+test('två lag med samma namn i samma klass hålls isär på nummerlappen', () => {
+  // Verifierat skarpt: "Eds SK 1" fanns två gånger i D 21 på DM Bohuslän-Dal 2023,
+  // ett med status OK och ett som inte startade. Lagnamnet ensamt räcker inte.
+  const tvåLika = stafettXml
+    .replace('<TeamName>Grannklubbens OK 1</TeamName>', '<TeamName>Stenungsunds OK 1</TeamName>')
+    .replace('<BibNumber>13</BibNumber>', '<BibNumber>14</BibNumber>');
+  const [lopp] = tolkaResultatListList(tvåLika);
+  assert.equal(lopp.klasser[0].lag.length, 2);
+  assert.deepEqual(
+    lopp.klasser[0].lag.map((l) => l.bibnummer).sort(),
+    ['12', '14'],
+  );
+  assert.equal(new Set(lopp.klasser[0].lag.map((l) => l.nyckel)).size, 2, 'nycklarna måste skilja sig');
+});

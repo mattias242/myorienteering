@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { öppnaDb, säkerställKolumn } from '../lib/db.js';
+import { öppnaDb, säkerställKolumn, säkerställResultatnyckel } from '../lib/db.js';
 import { DatabaseSync } from 'node:sqlite';
 
 const LOPP = {
@@ -514,5 +514,138 @@ test('förmågaFör kan begränsas till en distans', () => {
   assert.deepEqual(db.förmågaFör(121051, { distans: 'Sprint' }).map((p) => p.raceId), [55773]);
   assert.deepEqual(db.förmågaFör(121051, { distans: 'Long' }).map((p) => p.raceId), [70001]);
   assert.deepEqual(db.förmågaFör(121051, { distans: 'Middle' }), []);
+  db.stäng();
+});
+
+// --- Stafett (KRAV-23, KRAV-24) --------------------------------------------
+
+/** Ett saxat fyrasträckorslag: samma löpare på sträcka 1 och 3. */
+const STAFETT = {
+  event: { id: 40180, namn: 'DM, stafett, Bohuslän-Dal', arrangör: null, ändrad: null },
+  race: { id: 42345, namn: '', datum: '2023-09-24' },
+  klasser: [
+    {
+      id: 612345,
+      namn: 'H165',
+      lag: [{ namn: 'Stenungsunds OK 1', organisationId: 361, tidSek: 5078, placering: 2, status: 'OK' }],
+      resultat: [
+        { person: { id: 200003, namn: 'Saxad Förstasson' }, tidSek: 1291, placering: 3, status: 'OK',
+          godkänd: true, lagNamn: 'Stenungsunds OK 1', stafettsträcka: 1, lagplaceringEfter: 3,
+          splits: [{ ordning: 1, kontrollkod: 71, kumulativSek: 215 }] },
+        { person: { id: 200004, namn: 'Andra Sträcksson' }, tidSek: 1509, placering: 5, status: 'OK',
+          godkänd: true, lagNamn: 'Stenungsunds OK 1', stafettsträcka: 2, lagplaceringEfter: 3, splits: [] },
+        { person: { id: 200003, namn: 'Saxad Förstasson' }, tidSek: 1093, placering: 3, status: 'OK',
+          godkänd: true, lagNamn: 'Stenungsunds OK 1', stafettsträcka: 3, lagplaceringEfter: 3, splits: [] },
+        { person: { id: 200004, namn: 'Andra Sträcksson' }, tidSek: 1185, placering: 3, status: 'OK',
+          godkänd: true, lagNamn: 'Stenungsunds OK 1', stafettsträcka: 4, lagplaceringEfter: 2, splits: [] },
+      ],
+    },
+  ],
+};
+
+test('samma löpare på två stafettsträckor skriver inte över sig själv', () => {
+  // Det gamla unikhetsvillkoret (race, klass, person) gjorde saxade lag omöjliga.
+  const db = nyDb();
+  db.sparaLopp(STAFETT, 'eventor');
+  const mina = db.rå
+    .prepare('SELECT stafettsträcka, tid_sek FROM resultat WHERE person_id = ? ORDER BY stafettsträcka')
+    .all(200003);
+  assert.deepEqual(
+    mina.map((r) => [r.stafettsträcka, r.tid_sek]),
+    [[1, 1291], [3, 1093]],
+  );
+  db.stäng();
+});
+
+test('laget sparas med namn, tid och placering', () => {
+  const db = nyDb();
+  db.sparaLopp(STAFETT, 'eventor');
+  const lag = db.rå.prepare('SELECT * FROM lag WHERE race_id = ?').all(42345);
+  assert.equal(lag.length, 1);
+  assert.equal(lag[0].namn, 'Stenungsunds OK 1');
+  assert.equal(lag[0].tid_sek, 5078);
+  assert.equal(lag[0].placering, 2);
+  db.stäng();
+});
+
+test('om-synk av en stafett skapar inga dubbletter (KRAV-2)', () => {
+  const db = nyDb();
+  db.sparaLopp(STAFETT, 'eventor');
+  db.sparaLopp(STAFETT, 'eventor');
+  assert.equal(db.rå.prepare('SELECT COUNT(*) AS n FROM resultat').get().n, 4);
+  assert.equal(db.rå.prepare('SELECT COUNT(*) AS n FROM lag').get().n, 1);
+  db.stäng();
+});
+
+test('klassResultat lämnar lagsträckor utanför — de får aldrig bomanalyseras', () => {
+  // KRAV-24: stafettbanor är gafflade, och analyseraKlass förutsätter samma bana.
+  const db = nyDb();
+  db.sparaLopp(LOPP, 'eventor');
+  db.sparaLopp(STAFETT, 'eventor');
+  assert.deepEqual(db.klassResultat(42345, 612345), []);
+  assert.equal(db.klassResultat(55773, 661116).length, 2, 'individuella lopp rörs inte');
+  db.stäng();
+});
+
+test('lagResultat ger lagets sträckor i ordning', () => {
+  const db = nyDb();
+  db.sparaLopp(STAFETT, 'eventor');
+  const lag = db.lagResultat(42345, 612345);
+  assert.equal(lag.length, 1);
+  assert.equal(lag[0].namn, 'Stenungsunds OK 1');
+  assert.deepEqual(
+    lag[0].sträckor.map((s) => [s.stafettsträcka, s.person.namn]),
+    [[1, 'Saxad Förstasson'], [2, 'Andra Sträcksson'], [3, 'Saxad Förstasson'], [4, 'Andra Sträcksson']],
+  );
+  db.stäng();
+});
+
+test('säkerställResultatnyckel bygger om det gamla villkoret och bevarar raderna', () => {
+  // En databas från före stafettstödet: gammalt UNIQUE, inga lagkolumner.
+  const rå = new DatabaseSync(':memory:');
+  rå.exec(`CREATE TABLE resultat (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, race_id INTEGER NOT NULL, klass_id INTEGER NOT NULL,
+    person_id INTEGER NOT NULL, status TEXT, godkänd INTEGER NOT NULL DEFAULT 0,
+    tid_sek INTEGER, placering INTEGER, starttid TEXT, måltid TEXT, källa TEXT NOT NULL,
+    UNIQUE (race_id, klass_id, person_id))`);
+  const i = rå.prepare('INSERT INTO resultat (race_id, klass_id, person_id, tid_sek, källa) VALUES (?, ?, ?, ?, ?)');
+  i.run(1, 2, 3, 100, 'eventor');
+  i.run(1, 2, 4, 200, 'eventor');
+
+  säkerställResultatnyckel(rå);
+  assert.equal(rå.prepare('SELECT COUNT(*) AS n FROM resultat').get().n, 2, 'raderna ska överleva');
+
+  // Nu ska samma person kunna bära två stafettsträckor.
+  const iNy = rå.prepare('INSERT INTO resultat (race_id, klass_id, person_id, tid_sek, källa, stafettsträcka) VALUES (?, ?, ?, ?, ?, ?)');
+  iNy.run(9, 9, 5, 300, 'eventor', 1);
+  iNy.run(9, 9, 5, 400, 'eventor', 3);
+  assert.equal(rå.prepare('SELECT COUNT(*) AS n FROM resultat WHERE person_id = 5').get().n, 2);
+
+  // Och en andra körning ska inte röra något.
+  säkerställResultatnyckel(rå);
+  assert.equal(rå.prepare('SELECT COUNT(*) AS n FROM resultat').get().n, 4);
+  rå.close();
+});
+
+test('två lag med samma namn i samma klass skriver inte över varandra', () => {
+  const db = nyDb();
+  const medDubblett = {
+    ...STAFETT,
+    klasser: [
+      {
+        ...STAFETT.klasser[0],
+        lag: [
+          { ...STAFETT.klasser[0].lag[0], bibnummer: '12', nyckel: '12' },
+          { namn: 'Stenungsunds OK 1', bibnummer: '14', nyckel: '14', organisationId: 361,
+            tidSek: null, placering: null, status: 'DidNotStart' },
+        ],
+        resultat: STAFETT.klasser[0].resultat.map((r) => ({ ...r, lagNyckel: '12' })),
+      },
+    ],
+  };
+  db.sparaLopp(medDubblett, 'eventor');
+  const lag = db.rå.prepare('SELECT namn, bibnummer, status FROM lag ORDER BY bibnummer').all();
+  assert.equal(lag.length, 2, 'båda lagen ska finnas kvar');
+  assert.deepEqual(lag.map((l) => l.bibnummer), ['12', '14']);
   db.stäng();
 });

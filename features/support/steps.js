@@ -268,6 +268,37 @@ Then('saknas externa länkar helt', function () {
   assert.equal(this.svar.länkar, null);
 });
 
+// --- Stafett (KRAV-23, KRAV-24) ---------------------------------------------
+
+Then('finns laget {string} med {int} sträckor', function (lagNamn, antal) {
+  const lag = this.db.lagResultat(42345, 612345).find((l) => l.namn === lagNamn);
+  assert.ok(lag, `hittade inte laget ${lagNamn}`);
+  assert.equal(lag.sträckor.length, antal);
+});
+
+Then('lagets tid är summan av sträckorna, inte sista sträckans', function () {
+  // Eventor skriver sista sträckans tid i <TeamResult><Time>. Fällan är verifierad
+  // skarpt: 45:55 stod där medan laget sprang 2:21:38.
+  const lag = this.db.lagResultat(42345, 612345).find((l) => l.namn === 'Stenungsunds OK 1');
+  const summa = lag.sträckor.reduce((a, s) => a + (s.tidSek ?? 0), 0);
+  assert.equal(lag.tidSek, summa);
+  assert.notEqual(lag.tidSek, lag.sträckor.at(-1).tidSek);
+});
+
+Then('har {string} sprungit stafettsträckorna {int} och {int}', function (namn, a, b) {
+  const lag = this.db.lagResultat(42345, 612345).find((l) => l.namn === 'Stenungsunds OK 1');
+  const mina = lag.sträckor.filter((s) => s.person.namn.startsWith(namn));
+  assert.deepEqual(
+    mina.map((s) => s.stafettsträcka),
+    [a, b],
+  );
+});
+
+Then('saknar stafettklassen underlag för bomanalys', function () {
+  // Stafettbanor är gafflade och får aldrig in i analyseraKlass (KRAV-24).
+  assert.deepEqual(this.db.klassResultat(42345, 612345), []);
+});
+
 // --- Konkurrentval (KRAV-22) ------------------------------------------------
 
 Given('två speglade sprintlopp där {string} är snabbare men bommar', function (namn) {
