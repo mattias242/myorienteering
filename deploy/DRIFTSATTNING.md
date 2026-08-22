@@ -92,6 +92,21 @@ finns inte i kalendern med en `WRSInfo/Distance`. De faller bort när man filtre
 i stället för att gissas in i fel fack. Räkna med att ett tiotal månader står kvar
 som "luckor" efter en lyckad körning — det är de månaderna.
 
+### Bakåtsynk av stafetthistorik
+
+```bash
+ssh mattiaswahlberg@neomeda-nas.lan \
+  "/var/packages/ContainerManager/target/usr/bin/docker exec myorienteering \
+   node tools/synka-stafetter.mjs --från 2019-01-01"
+```
+
+**Kör inte en vanlig synk över gamla år.** Gallringen (KRAV-20) har medvetet tagit bort de
+klasser ingen profil sprungit — 266 581 resultat ner till 48 551. En bakåtsynk med
+`tools/synka.mjs --ar 2019` hämtar hem alltihop igen, kostar hundratals `/results/event`
+och måste sedan gallras bort på nytt. Det här verktyget hämtar bara lopp som innehåller
+lag, och delar tävlingar mellan profiler så att en klubbstafett kostar ett anrop och inte
+ett per deltagare.
+
 ### Efter en deploy som lägger till ett fält på stafettresultat
 
 En vanlig synk hoppar över tävlingar som redan är speglade (KRAV-1), så ett nytt fält

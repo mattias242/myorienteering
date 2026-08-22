@@ -25,6 +25,7 @@ node tools/modellera.mjs                  # anpassa förmågemodellen mot spegel
 node tools/utvardera-modell.mjs           # mät modellen mot dagens beräkning
 node tools/gallra.mjs                     # torrkör uppgiftsminimering (--skarpt raderar)
 node tools/uppdatera-stafetter.mjs        # hämta om stafetter när ett fält tillkommit
+node tools/synka-stafetter.mjs --från 2019-01-01   # bakåtsynk av bara stafetter
 node tools/spike-eventor.mjs              # prova API:erna med riktig nyckel
 ```
 
@@ -128,6 +129,10 @@ startar den på port 0. Env läses bara i `index.js`.
   `lag_id IS NULL` just därför. Stafettbanor är gafflade — på en uppmätt DM-stafett hade nio
   löpare på samma sträcka sju olika kontrollmängder — och analysen förutsätter samma bana.
   Utan spärren blir bomanalysen tyst fel (KRAV-24). Lagens sträckor läses med `lagResultat`.
+- **Bakåtsynka aldrig med `synka.mjs --ar`.** Gallringen har tagit bort de klasser ingen
+  profil sprungit, och en bakåtsynk hämtar hem alltihop igen för att sedan gallras bort på
+  nytt — hundratals anrop i onödan (KRAV-1). `tools/synka-stafetter.mjs` hämtar bara lopp
+  som innehåller lag.
 - **25manna har parallella stafettsträckor.** Flera löpare i samma lag springer sträcka 3
   samtidigt, på olika banor. `LegOrder` skiljer dem, och utan den är "sträcka 3" inte en bana
   utan flera — då går den inte att jämföra mellan lag. Sparas som `stafettsträcka_ordning`.
