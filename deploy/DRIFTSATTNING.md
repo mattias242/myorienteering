@@ -157,6 +157,21 @@ Steg 3 är inte valfritt: `strack_svarighet` pekar annars på klasser som inte l
 Utfall 2026-08-21: 266 581 → 48 551 resultat, 30 134 → 11 835 personer, 158 MB → 32 MB.
 Analysen på fem stickprovsklasser var bit för bit identisk före och efter.
 
+### Fälla: `docker restart` läser inte om `.env`
+
+Profilnamnen kommer ur `MYO_PROFILER` och skrivs över vid varje start, så en ändring i
+`.env` borde räcka. Men `env_file` läses när containern *skapas*, inte när den startas om
+— `docker restart` ger en container som fortfarande bär de gamla värdena, utan att något
+ser fel ut. Använd:
+
+```bash
+ssh <användare>@<nas-värdnamn> \
+  "cd <volym>/docker/myorienteering && \
+   /var/packages/ContainerManager/target/usr/bin/docker-compose up -d --force-recreate"
+```
+
+Verifiera efteråt mot `/api/profiler`, inte mot filen — filen sa rätt hela tiden.
+
 ## Två fällor
 
 **Node 24, inte 22.** `node:sqlite` kräver experimentflagga i Node 22 — containern startar
