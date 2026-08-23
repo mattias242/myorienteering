@@ -24,8 +24,11 @@ function ritaNyckeltal(d) {
   const iår = d.aktivaPerÅr.at(-1);
   const föregående = d.aktivaPerÅr.at(-2);
   const tal = [
-    ['Medlemmar', d.antalMedlemmar, null],
+    ['Medlemmar', d.antalMedlemmar, d.harFörteckning ? 'medlemskalla' : null],
     ['Har sprungit', d.antalMedStarter, null],
+    // Betalar men syns aldrig i ett resultat. Talet går bara att räkna när
+    // förteckningen finns — spegeln känner per definition bara de tävlande.
+    ...(d.harFörteckning ? [['Tävlar aldrig', d.aldrigTävlat, 'aldrig-tavlat']] : []),
     ['Aktiva i år', iår ? iår.antal : '–', 'aktiva-per-ar'],
     ['Mot i fjol', föregående && iår ? `${iår.antal - föregående.antal >= 0 ? '+' : ''}${iår.antal - föregående.antal}` : '–', null],
     ['Nya i år', d.nya.length, null],
@@ -94,6 +97,7 @@ function ritaÅldrar(d) {
     (d.utanFödelseår > 0
       ? `<span class="svag">${d.utanFödelseår} utan känt födelseår</span>`
       : '') +
+    `<span class="svag">${d.harFörteckning ? 'hela klubben' : 'endast de som tävlat'}</span>` +
     `</div>`;
 }
 

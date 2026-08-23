@@ -214,6 +214,33 @@ export const HJÄLP = {
       'ett annat format än de individuella loppen, och vi läser bara det senare. En knapp som ' +
       'alltid gav tomt hade varit ett löfte vi inte kan hålla.',
   },
+  medlemskalla: {
+    rubrik: 'Vem räknas som medlem?',
+    text:
+      'Den som står i klubbens **egen medlemsförteckning** — alltså den som betalar. ' +
+      'Förteckningen importeras ur medlemssystemet och är den enda källa som faktiskt vet ' +
+      'vad medlemskap betyder.\n\n' +
+      'De två andra källorna ljuger, var och en på sitt sätt. Spegeln vet bara vem som ' +
+      '*sprungit* för klubben, och den uppgiften revideras aldrig — den som bytt klubb står ' +
+      'kvar för alltid. Eventors medlemslista visar vad klubben registrerat där, vilket är ' +
+      'en administrativ handling som ofta släpar efter verkligheten.\n\n' +
+      'Skillnaden är inte teoretisk: samma klubb var 206 personer enligt spegeln, 189 enligt ' +
+      'Eventor och 186 enligt förteckningen.\n\n' +
+      'Saknas förteckningen faller vyn tillbaka på spegeln, och då står det så här bredvid ' +
+      'åldersfördelningen.',
+  },
+  'aldrig-tavlat': {
+    rubrik: 'Betalar men tävlar inte',
+    text:
+      'Medlemmar som aldrig synts i ett speglat resultat. Här finns motions- och ' +
+      'familjemedlemmar som aldrig tänkt tävla, föräldrar som är med för barnens skull, och ' +
+      'nyblivna medlemmar som ännu inte kommit till start.\n\n' +
+      'Talet går bara att räkna när medlemsförteckningen finns. Spegeln känner per definition ' +
+      'bara dem som tävlat, så före importen var den här gruppen osynlig — den fanns inte i ' +
+      'någon siffra alls.\n\n' +
+      'Läs det inte rakt av som misslyckad rekrytering. Men rör det sig uppåt år efter år är ' +
+      'det värt att fråga varför.',
+  },
   'aktiva-per-ar': {
     rubrik: 'Vem räknas som aktiv?',
     text:
