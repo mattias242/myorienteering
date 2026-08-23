@@ -52,13 +52,15 @@ tar czf /tmp/myo.tar.gz --exclude=node_modules --exclude=.git --exclude=data \
 scp -O /tmp/myo.tar.gz <användare>@<nas-värdnamn>:<volym>/docker/myorienteering/
 ssh <användare>@<nas-värdnamn> "cd <volym>/docker/myorienteering && \
   tar xzf myo.tar.gz && \
-  sed -i \"s|MYO_UMAMI_URL|<umami-script-url>|; s|MYO_UMAMI_ID|<umami-website-id>|\" public/*.html && \
+  sed -i "s|<!-- MYO_STATISTIK -->|<statistik-tagg>|" public/*.html && \
   /var/packages/ContainerManager/target/usr/bin/docker-compose up -d --build"
 ```
 
-**`sed`-raden är inte valfri.** `public/*.html` bär platshållare i stället för Umami-nyckeln,
-eftersom repot är publikt (se `HEMLIGT.md`). Utan ersättningen laddas ingen statistik — sidan
-fungerar ändå, scripttaggen pekar bara på en adress som inte finns.
+**`sed`-raden injicerar statistiken.** `public/*.html` bär markören `<!-- MYO_STATISTIK -->`
+i stället för Umami-nyckeln, eftersom repot är publikt. Den färdiga taggen står i
+`HEMLIGT.md`. Körs ersättningen inte laddas ingenting alls — sidan fungerar och konsolen
+förblir ren. Taggen måste bära `data-exclude-search="true"`: utan den lagrar Umami våra
+query-strängar, och de bär person-id (KRAV-15).
 
 `data/` och `.env` ligger utanför tarballen och rörs aldrig av en omdeploy.
 Tar-varningar om `LIBARCHIVE.xattr.com.apple.provenance` är macOS utökade attribut och

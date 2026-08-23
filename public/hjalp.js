@@ -51,31 +51,63 @@ export function ritaHjälp(rot = document) {
       if (öppen) return;
       panel.hidden = false;
       knapp.setAttribute('aria-expanded', 'true');
-      hållInomSkärmen(panel);
+      placera(knapp, panel);
+      öppen_ = { knapp, panel };
     });
   }
 }
 
+/** Den panel som är öppen just nu, så att den kan följa med när sidan rullar. */
+let öppen_ = null;
+
 /**
- * Panelen är vänsterankrad vid ikonen. Sitter ikonen långt till höger — i en
- * nyckeltalsruta eller en tabellcell — hamnar panelen utanför skärmen på en mobil.
- * Att täcka varje sådant läge med egna CSS-regler blir en jakt utan slut; mät i
- * stället efter att den visats och putta in den.
+ * Placerar panelen mot ikonen och håller den inom skärmen.
+ *
+ * Panelen ligger `position: fixed` och räknas alltså mot fönstret, inte mot sin
+ * förälder. Det är hela poängen: som absolut positionerad klipptes den av varje
+ * förälder med `overflow: hidden` — nyckeltalsrutan har det för sina rundade hörn
+ * och tabellhöljet för att kunna svepas i sidled, så förklaringen kapades mitt i
+ * meningen. Priset är att läget måste räknas fram, och det görs här.
  */
-function hållInomSkärmen(panel) {
+function placera(knapp, panel) {
   const marginal = 8;
-  panel.style.marginLeft = '';
-  const rect = panel.getBoundingClientRect();
-  const utanförHöger = rect.right - (window.innerWidth - marginal);
-  if (utanförHöger > 0) {
-    // Flytta vänsterut, men aldrig så långt att vänsterkanten hamnar utanför.
-    panel.style.marginLeft = `${-Math.min(utanförHöger, rect.left - marginal)}px`;
+  // Nollställ före mätning: annars mäts panelen i sitt förra läge.
+  panel.style.left = '0px';
+  panel.style.top = '0px';
+  const k = knapp.getBoundingClientRect();
+  const p = panel.getBoundingClientRect();
+
+  // Vänsterankrad vid ikonen, men aldrig utanför skärmkanten.
+  const vänster = Math.max(marginal, Math.min(k.left, window.innerWidth - p.width - marginal));
+
+  // Under ikonen om det får plats, annars ovanför, annars klistrad mot underkanten.
+  let topp = k.bottom + 6;
+  if (topp + p.height > window.innerHeight - marginal) {
+    const ovanför = k.top - 6 - p.height;
+    topp = ovanför >= marginal ? ovanför : Math.max(marginal, window.innerHeight - p.height - marginal);
   }
+
+  panel.style.left = `${vänster}px`;
+  panel.style.top = `${topp}px`;
 }
 
 function stängAlla() {
   for (const p of document.querySelectorAll('.hjalp')) p.hidden = true;
   for (const k of document.querySelectorAll('button.info')) k.setAttribute('aria-expanded', 'false');
+  öppen_ = null;
+}
+
+// En fixerad panel följer inte med sidan av sig själv. Den måste flyttas om, annars
+// blir den kvar mitt på skärmen medan ikonen den hör till rullar bort.
+for (const händelse of ['scroll', 'resize']) {
+  window.addEventListener(
+    händelse,
+    () => {
+      if (!öppen_ || öppen_.panel.hidden) return;
+      placera(öppen_.knapp, öppen_.panel);
+    },
+    { passive: true },
+  );
 }
 
 // Klick utanför och Escape stänger — annars blir en öppen panel kvar i vägen.

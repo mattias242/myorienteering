@@ -5,9 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sträcktider — MyOrienteering</title>
 <link rel="stylesheet" href="styles.css">
-  <!-- Umami (egen instans). data-exclude-search utelämnar query-strängen:
-       våra adresser bär person-id (?profil=, ?race=) och de hör inte hemma i statistik. -->
-  <script defer src="MYO_UMAMI_URL" data-website-id="MYO_UMAMI_ID" data-exclude-search="true"></script>
+  <!-- Statistiken injiceras vid deploy: markören nedan byts mot en script-tagg,
+       se deploy/DRIFTSATTNING.md. Nyckeln ligger utanför repot eftersom det är publikt.
+       Körs ersättningen inte laddas ingenting — sidan fungerar ändå.
+       data-exclude-search måste vara satt: våra adresser bär person-id
+       (?profil=, ?race=) och de hör inte hemma i statistik (KRAV-15). -->
+  <!-- MYO_STATISTIK -->
 </head>
 <body>
 <main>
