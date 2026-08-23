@@ -20,7 +20,7 @@ npm start                 # http://localhost:3457
 ```
 
 `MYO_PROFILER` är de personer som speglas, `id:namn` kommaseparerat — till exempel
-`121051:Mattias,197128:Hugo`. Person-id hittar du i Eventor, eller via
+`121051:Mattias Wahlberg`. Person-id hittar du i Eventor, eller via
 `node tools/spike-eventor.mjs` som listar klubbens medlemmar.
 
 Fler år bakåt: `node tools/synka.mjs --ar 2019`.

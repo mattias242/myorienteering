@@ -110,15 +110,15 @@ test('uppdaterat resultat skriver över det gamla', () => {
 
 test('profiler kan läggas till och läsas', () => {
   const db = nyDb();
-  db.sparaProfil(121051, 'Mattias');
-  db.sparaProfil(197128, 'Hugo');
+  db.sparaProfil(121051, 'Mattias Wahlberg');
+  db.sparaProfil(999002, 'Andra Profilen');
   const profiler = db.profiler();
   assert.equal(profiler.length, 2);
   assert.deepEqual(
     profiler.map((p) => p.namn).sort(),
-    ['Hugo', 'Mattias'],
+    ['Andra Profilen', 'Mattias Wahlberg'],
   );
-  assert.equal(profiler.find((p) => p.namn === 'Mattias').personId, 121051);
+  assert.equal(profiler.find((p) => p.namn === 'Mattias Wahlberg').personId, 121051);
   db.stäng();
 });
 

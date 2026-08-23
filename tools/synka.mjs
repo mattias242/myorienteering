@@ -13,7 +13,7 @@ const flagga = (namn) => {
 const db = öppnaDb(`${process.env.DATA_DIR ?? './data'}/myorienteering.db`);
 const nyckel = process.env.EVENTOR_API_KEY;
 
-// Profiler ur miljön: MYO_PROFILER="121051:Mattias,197128:Hugo"
+// Profiler ur miljön: MYO_PROFILER="121051:Mattias Wahlberg"
 for (const post of (process.env.MYO_PROFILER ?? '').split(',').filter(Boolean)) {
   const [id, namn] = post.split(':');
   if (id && namn) db.sparaProfil(Number(id.trim()), namn.trim());

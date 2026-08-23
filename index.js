@@ -12,7 +12,7 @@ const nyckel = process.env.EVENTOR_API_KEY;
 const db = öppnaDb(`${dataDir}/myorienteering.db`);
 const eventor = nyckel ? skapaEventor({ nyckel, db }) : null;
 
-// Profiler kan sättas i miljön: MYO_PROFILER="121051:Mattias,197128:Hugo"
+// Profiler kan sättas i miljön: MYO_PROFILER="121051:Mattias Wahlberg"
 for (const post of (process.env.MYO_PROFILER ?? '').split(',').filter(Boolean)) {
   const [id, namn] = post.split(':');
   if (id && namn) db.sparaProfil(Number(id.trim()), namn.trim());
