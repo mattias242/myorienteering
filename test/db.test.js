@@ -122,6 +122,23 @@ test('profiler kan läggas till och läsas', () => {
   db.stäng();
 });
 
+test('en profil kan tas bort utan att röra personen', () => {
+  // MYO_PROFILER lägger till vid varje start men tar aldrig bort. Utan det här
+  // blir en profil som strukits ur miljön kvar i listan för alltid.
+  const db = nyDb();
+  db.sparaProfil(121051, 'Mattias Wahlberg');
+  db.sparaProfil(999002, 'Andra Profilen');
+  assert.equal(db.taBortProfil(999002), 1);
+  assert.deepEqual(db.profiler().map((p) => p.namn), ['Mattias Wahlberg']);
+  db.stäng();
+});
+
+test('ta bort en profil som inte finns är ofarligt', () => {
+  const db = nyDb();
+  assert.equal(db.taBortProfil(4711), 0);
+  db.stäng();
+});
+
 test('följda konkurrenter kan läggas till och tas bort', () => {
   const db = nyDb();
   db.sparaLopp(LOPP, 'eventor');
