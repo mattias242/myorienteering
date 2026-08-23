@@ -157,6 +157,36 @@ Steg 3 är inte valfritt: `strack_svarighet` pekar annars på klasser som inte l
 Utfall 2026-08-21: 266 581 → 48 551 resultat, 30 134 → 11 835 personer, 158 MB → 32 MB.
 Analysen på fem stickprovsklasser var bit för bit identisk före och efter.
 
+### Medlemsförteckningen (KRAV-26)
+
+Klubbvyn räknar den som betalar, och det vet bara klubbens eget medlemssystem. Exporten
+därifrån bär e-post, telefon, adress och kontaktuppgifter till minderårigas målsmän —
+**skala ner den innan den lämnar datorn**, till namn, födelsedatum, kön, medlemstyp och
+slutdatum. Verktyget läser bara de fälten, men det som aldrig kopieras kan aldrig läcka.
+
+```bash
+scp -O data/medlemmar-minimal.csv <användare>@<nas-värdnamn>:<volym>/docker/myorienteering/data/
+ssh <användare>@<nas-värdnamn> \
+  "/var/packages/ContainerManager/target/usr/bin/docker exec myorienteering \
+   node tools/importera-medlemmar.mjs /data/medlemmar-minimal.csv"
+```
+
+Importen ersätter hela förteckningen varje gång — en rad som försvunnit ur exporten
+försvinner här. Kör om vid varje ny export. `*.csv` är gitignorerad.
+
+**Uppdatera medlemslistan först.** Namnet på en person skrivs över av Eventors medlemslista,
+så en föråldrad lista kan bära fel namn på rätt person-id. Produktionen hade det, och
+matchningen såg det som en dubblett:
+
+```bash
+ssh <användare>@<nas-värdnamn> \
+  "/var/packages/ContainerManager/target/usr/bin/docker exec myorienteering \
+   node tools/lagg-till-medlem.mjs --bara-lista --tvinga-lista"
+```
+
+Verifiera efteråt mot `/api/klubb`: `harFörteckning` ska vara `true` och summan av
+åldersfördelningen ska stämma med antalet rader i exporten.
+
 ### Fälla: `docker restart` läser inte om `.env`
 
 Profilnamnen kommer ur `MYO_PROFILER` och skrivs över vid varje start, så en ändring i
