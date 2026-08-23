@@ -273,6 +273,46 @@ Then('saknas externa länkar helt', function () {
   assert.equal(this.svar.länkar, null);
 });
 
+When('jag hämtar mina stafetter via API:t', async function () {
+  const bas = startaServer(this);
+  this.svar = await (await fetch(`${bas}/api/stafetter?profil=200003`)).json();
+});
+
+When('jag hämtar stafetten via API:t', async function () {
+  const bas = startaServer(this);
+  this.svar = await (await fetch(`${bas}/api/stafett/42345/klass/612345`)).json();
+});
+
+Then('listas {int} stafett', function (antal) {
+  assert.equal(this.svar.stafetter.length, antal);
+});
+
+Then('listas mina båda sträckor {int} och {int}', function (a, b) {
+  assert.deepEqual(
+    this.svar.stafetter[0].minaSträckor.map((s) => s.stafettsträcka),
+    [a, b],
+  );
+});
+
+Then('visas {int} lag', function (antal) {
+  assert.equal(this.svar.lag.length, antal);
+});
+
+Then('bär laget {string} fyra sträckor i ordning', function (lagNamn) {
+  const lag = this.svar.lag.find((l) => l.namn === lagNamn);
+  assert.ok(lag, `hittade inte ${lagNamn}`);
+  assert.deepEqual(
+    lag.sträckor.map((s) => s.stafettsträcka),
+    [1, 2, 3, 4],
+  );
+});
+
+Then('saknar det felstämplade laget totaltid', function () {
+  const utan = this.svar.lag.find((l) => l.status !== 'OK');
+  assert.ok(utan, 'fixturen ska ha ett lag som inte fullföljde');
+  assert.equal(utan.tidSek, null);
+});
+
 // --- Klubbvyn (KRAV-25) -----------------------------------------------------
 
 function klubblopp(eventId, datum, deltagare) {

@@ -244,6 +244,44 @@ export function createApp({ db, eventor = null, organisationId = null, nu = () =
     res.json({ ok: true });
   });
 
+  // --- Stafett (KRAV-23) ---------------------------------------------------
+  // Egna routes och inte en flagga på tävlingsvyn: en stafett är ett lags resultat
+  // där löparens del är en sträcka av flera, och den kan inte bomanalyseras
+  // eftersom banorna är gafflade (KRAV-24). Att tränga in den i /api/tavling hade
+  // krävt att varje mått där fick ett undantag.
+  app.get('/api/stafetter', (req, res) =>
+    svara(res, () => {
+      const personId = Number(req.query.profil);
+      if (!personId) return { fel: 'profil krävs' };
+      return { personId, stafetter: db.stafetterFörPerson(personId) };
+    }),
+  );
+
+  app.get('/api/stafett/:raceId/klass/:klassId', (req, res) =>
+    svara(res, () => {
+      const raceId = Number(req.params.raceId);
+      const klassId = Number(req.params.klassId);
+      const meta =
+        db
+          .rå.prepare(
+            `SELECT e.id AS eventId, e.namn AS eventNamn, ra.datum, ra.nummer AS raceNummer,
+                    k.namn AS klassNamn
+               FROM race ra JOIN event e ON e.id = ra.event_id
+               JOIN klass k ON k.event_id = e.id AND k.id = ?
+              WHERE ra.id = ?`,
+          )
+          .get(klassId, raceId) ?? {};
+      const { eventId, raceNummer, ...utan } = meta;
+      return {
+        ...utan,
+        raceId,
+        klassId,
+        länkar: externaLänkar({ eventId, raceId, klassId, raceNummer, källa: 'eventor' }),
+        lag: db.lagResultat(raceId, klassId),
+      };
+    }),
+  );
+
   // Klubbens sammansättning (KRAV-25). Organisationen tas ur konfigurationen,
   // inte ur adressen: vyn handlar om den egna klubben, inte om vilken som helst.
   app.get('/api/klubb', (req, res) =>
