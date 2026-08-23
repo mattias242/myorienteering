@@ -153,3 +153,14 @@ monitorer i Uptime Kuma bevakar både hälso-endpointen och containern. Umami-sc
 `data-exclude-search`, så att person-id i adressen aldrig hamnar i statistiken.
 
 Deploy, återställning och de fällor NAS:en bjuder på: `deploy/DRIFTSATTNING.md`.
+
+## Licens
+
+MIT — se [LICENSE](LICENSE). Fritt att kopiera, ändra och bygga vidare på, även
+kommersiellt, så länge upphovsrättsnotisen följer med.
+
+Typsnitten i `public/fonts/` har en egen licens (SIL OFL 1.1), se
+[public/fonts/LICENSE.md](public/fonts/LICENSE.md).
+
+Data från Eventor och WinSplits omfattas inte av licensen. Deras villkor gäller
+för den som hämtar dem, och en egen API-nyckel krävs.
