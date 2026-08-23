@@ -6,6 +6,7 @@
 //   node tools/lagg-till-medlem.mjs             # nästa obehandlade medlem
 //   node tools/lagg-till-medlem.mjs --tills-aktiv   # kör tills en aktiv medlem lagts till
 //   node tools/lagg-till-medlem.mjs --status    # hur långt vi kommit
+//   node tools/lagg-till-medlem.mjs --bara-lista   # uppdatera medlemslistan och sluta
 //
 // Medlemmar utan lopp kostar ett enda anrop och innebär inget beslut, så --tills-aktiv
 // betar av dem direkt och stannar när den hittat någon som faktiskt sprungit.
@@ -116,6 +117,17 @@ async function behandla(medlem) {
 }
 
 const lista = await medlemmar();
+
+// Namnet på en person skrivs över av medlemslistan, så en föråldrad lista kan bära
+// fel namn på rätt person-id. Produktionen hade det: 64125 stod som en annan
+// medlem än Eventor säger, vilket gav en falsk dubblett vid medlemsmatchningen.
+if (finns('bara-lista')) {
+  const utan = db.klubbensMedlemmar(ORG).filter((m) => !m.födelseår).length;
+  console.log(`Medlemslistan uppdaterad: ${lista.length} personer i organisation ${ORG}.`);
+  console.log(`${utan} saknar födelseår hos Eventor.`);
+  db.stäng();
+  process.exit(0);
+}
 
 if (finns('status')) {
   const alla = db.rå.prepare('SELECT id, namn FROM person WHERE organisation_id = ?').all(ORG);
