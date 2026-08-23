@@ -530,14 +530,17 @@ const STAFETT = {
       lag: [{ namn: 'Stenungsunds OK 1', organisationId: 361, tidSek: 5078, placering: 2, status: 'OK' }],
       resultat: [
         { person: { id: 200003, namn: 'Saxad Förstasson' }, tidSek: 1291, placering: 3, status: 'OK',
-          godkänd: true, lagNamn: 'Stenungsunds OK 1', stafettsträcka: 1, lagplaceringEfter: 3,
-          splits: [{ ordning: 1, kontrollkod: 71, kumulativSek: 215 }] },
+          godkänd: true, lagNamn: 'Stenungsunds OK 1', stafettsträcka: 1, stafettsträckaOrdning: 1, lagplaceringEfter: 3,
+          lagtidEfterSek: 1291, splits: [{ ordning: 1, kontrollkod: 71, kumulativSek: 215 }] },
         { person: { id: 200004, namn: 'Andra Sträcksson' }, tidSek: 1509, placering: 5, status: 'OK',
-          godkänd: true, lagNamn: 'Stenungsunds OK 1', stafettsträcka: 2, lagplaceringEfter: 3, splits: [] },
+          godkänd: true, lagNamn: 'Stenungsunds OK 1', stafettsträcka: 2, stafettsträckaOrdning: 1, lagplaceringEfter: 3,
+          lagtidEfterSek: 2800, splits: [] },
         { person: { id: 200003, namn: 'Saxad Förstasson' }, tidSek: 1093, placering: 3, status: 'OK',
-          godkänd: true, lagNamn: 'Stenungsunds OK 1', stafettsträcka: 3, lagplaceringEfter: 3, splits: [] },
+          godkänd: true, lagNamn: 'Stenungsunds OK 1', stafettsträcka: 3, stafettsträckaOrdning: 1, lagplaceringEfter: 3,
+          lagtidEfterSek: 3893, splits: [] },
         { person: { id: 200004, namn: 'Andra Sträcksson' }, tidSek: 1185, placering: 3, status: 'OK',
-          godkänd: true, lagNamn: 'Stenungsunds OK 1', stafettsträcka: 4, lagplaceringEfter: 2, splits: [] },
+          godkänd: true, lagNamn: 'Stenungsunds OK 1', stafettsträcka: 4, stafettsträckaOrdning: 1, lagplaceringEfter: 2,
+          lagtidEfterSek: 5078, splits: [] },
       ],
     },
   ],
@@ -775,4 +778,27 @@ test('negativa tider städas ur en spegel som redan hunnit spara dem', () => {
   );
   assert.equal(städaNegativaTider(db2.rå), 0, 'andra körningen rör ingenting');
   db2.stäng();
+});
+
+test('växlingens placering och lagets ackumulerade tid sparas', () => {
+  // Placeringskurvan genom loppet bygger på dem. De tolkades men skrevs aldrig.
+  const db = nyDb();
+  db.sparaLopp(STAFETT, 'eventor');
+  const lag = db.lagResultat(42345, 612345)[0];
+  assert.deepEqual(
+    lag.sträckor.map((s) => s.lagplaceringEfter),
+    [3, 3, 3, 2],
+    'laget låg trea hela vägen och tog sig upp till andra på sista',
+  );
+  assert.equal(lag.sträckor.at(-1).lagtidEfterSek, 5078, 'ackumulerat efter sista växeln');
+  db.stäng();
+});
+
+test('stafetter som saknar något av de nya fälten listas för backfill', () => {
+  const db = nyDb();
+  db.sparaLopp(STAFETT, 'eventor');
+  assert.deepEqual(db.stafettEventUtanOrdning(), [], 'nyss sparad, allt ifyllt');
+  db.rå.prepare('UPDATE resultat SET lagplacering_efter = NULL WHERE lag_id IS NOT NULL').run();
+  assert.deepEqual(db.stafettEventUtanOrdning(), [40180], 'saknar växlingsplacering');
+  db.stäng();
 });
