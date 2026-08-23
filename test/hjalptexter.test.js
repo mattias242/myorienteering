@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { statusText } from '../public/gemensam.js';
 import { readFileSync, readdirSync } from 'node:fs';
 import { HJÄLP, hjälptext, hjälpnycklar } from '../public/hjalptexter.js';
 
@@ -62,4 +63,21 @@ test('förklaringen av felfri diff täcker båda riktningarna', () => {
   assert.match(t, /växer/);
   assert.match(t, /[Kk]rymper/);
   assert.match(t, /felfri diff = faktisk diff/);
+});
+
+// --- Statusord -------------------------------------------------------------
+
+test('varje statuskod i spegeln har ett svenskt ord', () => {
+  // Utan översättning läcker Eventors engelska koder ut i gränssnittet — "inactive"
+  // stod i stafettlistan innan den lades till. Koderna kommer ur skarp data.
+  const iSpegeln = [
+    'OK', 'MisPunch', 'MissingPunch', 'DidNotStart', 'DidNotFinish',
+    'Disqualified', 'NotCompeting', 'Cancelled', 'Inactive', 'OverTime',
+  ];
+  for (const kod of iSpegeln.filter((k) => k !== 'OK')) {
+    const ord = statusText(kod, false);
+    assert.ok(ord, `${kod} saknar ord`);
+    assert.notEqual(ord, kod.toLowerCase(), `${kod} är oöversatt och läcker ut som engelska`);
+  }
+  assert.equal(statusText('OK', true), '', 'ett godkänt lopp har ingen statustext');
 });

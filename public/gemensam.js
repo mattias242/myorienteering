@@ -41,9 +41,14 @@ export function statusText(status, godkänd) {
     Disqualified: 'diskad',
     OverTime: 'maxtid',
     NotCompeting: 'utom tävlan',
-    // Stafettspecifikt: ett anmält lag som ströks före start (KRAV-23).
+    // Stafettspecifika: ett anmält lag som ströks före start, och ett som stod kvar
+    // som anmält utan att komma iväg — IOF kallar det "har ännu inte startat", vilket
+    // för en avgjord tävling betyder att det aldrig blev av (KRAV-23).
     Cancelled: 'struket',
+    Inactive: 'ej start',
   };
+  // Okänd kod visas som den är, i gemener. Det är fulare än en översättning men
+  // ärligare än att gissa vad Eventor menade.
   return karta[status] ?? (status ? status.toLowerCase() : '');
 }
 
