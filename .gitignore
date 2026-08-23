@@ -8,5 +8,8 @@ node_modules/
 .DS_Store
 *.log
 
+# Verktygsartefakter från Claude Code
+.claude/
+
 # Driftuppgifter: interna adresser, tunnel-id och analysnycklar hör inte i ett publikt repo
 deploy/HEMLIGT.md
