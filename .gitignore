@@ -13,3 +13,6 @@ node_modules/
 
 # Driftuppgifter: interna adresser, tunnel-id och analysnycklar hör inte i ett publikt repo
 deploy/HEMLIGT.md
+
+# Medlemsexporter bär e-post, adress och målsmansuppgifter för minderåriga
+*.csv

@@ -127,6 +127,22 @@ Skäl: spegeln bär personuppgifter om drygt 30 000 löpare som aldrig bett om a
 Klubbens egna medlemmar är en annan sak: det är klubbens egna uppgifter, och de finns redan
 i medlemsregistret.
 
+**KRAV-26.** Medlem är den som betalar, inte den som råkat springa för klubben. Systemet
+läser klubbens egen medlemsförteckning och låter den avgöra vem klubbvyn räknar. Skäl: tre
+källor sa tre olika saker om samma klubb — spegeln 206, Eventors medlemslista 189 och den
+betalande förteckningen 186. Spegelns `person.organisation_id` sätts från ett resultat och
+revideras aldrig, så den som bytt klubb står kvar för alltid. Eventors lista visar vad
+klubben registrerat där, vilket inte är samma sak som vad någon betalar för.
+
+Matchningen sker på namn plus födelseår och **gissar aldrig**: den som inte matchar
+redovisas för hand. Skäl: två pojkar födda 2007 hette Hugo i samma klubb, och bara den ena
+är medlem. Namn ensamt hade tagit fel person.
+
+Ur förteckningen lagras enbart namn, födelseår, kön och medlemstyp. E-post, telefon,
+adress och målsmansuppgifter läses aldrig in. Skäl: exporten ur medlemssystemet bär allt
+det, inklusive kontaktuppgifter till minderårigas målsmän, och ingen fråga systemet
+ställer behöver dem. Det som aldrig lagras kan aldrig läcka.
+
 ## Utveckling över tid
 
 **KRAV-17.** Jag vill veta om jag blivit bättre, skilt från om banorna varit lättare.

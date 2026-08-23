@@ -387,6 +387,42 @@ Then('redovisas {int} medlem utan födelseår separat', function (antal) {
   assert.equal(this.svar.utanFödelseår, antal);
 });
 
+// --- Medlemskap (KRAV-26) ---------------------------------------------------
+
+/** Namnen speglar klubblopp-fixturen: löpare 10-13 heter "Löpare N". */
+function medlemsrad(id, år, typ = 'Vuxen') {
+  return {
+    namn: `Löpare ${id}`,
+    nyckel: `löpare ${id}`,
+    födelseår: år,
+    kön: 'M',
+    medlemstyp: typ,
+    personId: id,
+  };
+}
+
+Given('en medlemsförteckning som saknar en av löparna', function () {
+  // 10 och 11 betalar, 12 och 13 gör det inte.
+  this.db.ersättMedlemskap([medlemsrad(10, 1980), medlemsrad(11, 2012, 'Ungdom')]);
+});
+
+Given('en medlemsförteckning med en medlem utan person i spegeln', function () {
+  this.db.ersättMedlemskap([
+    medlemsrad(10, 1980),
+    medlemsrad(11, 2012, 'Ungdom'),
+    medlemsrad(12, 1955),
+    { namn: 'Aldrig Tävlat', nyckel: 'aldrig tävlat', födelseår: 1990, kön: 'K', medlemstyp: 'Vuxen', personId: null },
+  ]);
+});
+
+Then('räknas {int} medlemmar', function (antal) {
+  assert.equal(this.svar.antalMedlemmar, antal);
+});
+
+Then('redovisas {int} medlem som aldrig tävlat', function (antal) {
+  assert.equal(this.svar.aldrigTävlat, antal);
+});
+
 // --- Stafett (KRAV-23, KRAV-24) ---------------------------------------------
 
 Then('finns laget {string} med {int} sträckor', function (lagNamn, antal) {
