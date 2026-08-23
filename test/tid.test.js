@@ -42,3 +42,21 @@ test('formaterar differenser med tecken', () => {
   assert.equal(formateraDiff(-12), '-0:12');
   assert.equal(formateraDiff(0), '±0:00');
 });
+
+// --- Negativa tider ---------------------------------------------------------
+
+test('en negativ tid är ingen tid', () => {
+  // Eventor skriver ibland "-82:00" som sträcktid, och måltider som ligger före
+  // starttiden. Skarp spegel: 236 kumulativa splits och 25 sluttider var negativa,
+  // varav nio på resultat med status OK. En varaktighet kan inte vara negativ, och
+  // hellre ingen siffra än en påhittad — samma regel som för stämplingar ur ordning.
+  assert.equal(tillSekunder('-82:00'), null);
+  assert.equal(tillSekunder('-1:05:30'), null);
+  assert.equal(tillSekunder('-45'), null);
+  assert.equal(tillSekunder(-45), null);
+});
+
+test('noll är en giltig tid, till skillnad från negativ', () => {
+  assert.equal(tillSekunder('0'), 0);
+  assert.equal(tillSekunder('0:00'), 0);
+});

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { öppnaDb, säkerställKolumn, säkerställResultatnyckel } from '../lib/db.js';
+import { öppnaDb, säkerställKolumn, säkerställResultatnyckel, städaNegativaTider } from '../lib/db.js';
 import { DatabaseSync } from 'node:sqlite';
 
 const LOPP = {
@@ -744,4 +744,35 @@ test('stafetterFörPerson ger nyast först och rör inte individuella lopp', () 
   );
   assert.deepEqual(db.stafetterFörPerson(121051), [], 'individuella lopp är inte stafetter');
   db.stäng();
+});
+
+test('negativa tider städas ur en spegel som redan hunnit spara dem', () => {
+  // Rättningen i lib/tid.js gäller bara ny tolkning. Skarp spegel hade 236
+  // kumulativa splits och 25 sluttider negativa sedan 2022 — de skulle annars
+  // ligga kvar tills varje lopp synkats om.
+  const db = nyDb();
+  db.sparaLopp(LOPP, 'eventor');
+  const id = db.rå.prepare('SELECT id FROM resultat LIMIT 1').get().id;
+  db.rå.prepare('UPDATE resultat SET tid_sek = -4920 WHERE id = ?').run(id);
+  db.rå.prepare('UPDATE split SET kumulativ_sek = -60 WHERE resultat_id = ? AND ordning = 1').run(id);
+  db.stäng();
+
+  const igen = öppnaDb(':memory:');
+  igen.stäng();
+
+  // Samma fil hade städats vid öppning; för :memory: prövar vi funktionen direkt.
+  const db2 = nyDb();
+  db2.sparaLopp(LOPP, 'eventor');
+  const id2 = db2.rå.prepare('SELECT id FROM resultat LIMIT 1').get().id;
+  db2.rå.prepare('UPDATE resultat SET tid_sek = -4920 WHERE id = ?').run(id2);
+  db2.rå.prepare('UPDATE split SET kumulativ_sek = -60 WHERE resultat_id = ? AND ordning = 1').run(id2);
+
+  assert.equal(städaNegativaTider(db2.rå), 2, 'en tid och en split');
+  assert.equal(db2.rå.prepare('SELECT tid_sek FROM resultat WHERE id = ?').get(id2).tid_sek, null);
+  assert.equal(
+    db2.rå.prepare('SELECT kumulativ_sek FROM split WHERE resultat_id = ? AND ordning = 1').get(id2).kumulativ_sek,
+    null,
+  );
+  assert.equal(städaNegativaTider(db2.rå), 0, 'andra körningen rör ingenting');
+  db2.stäng();
 });

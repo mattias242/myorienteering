@@ -81,6 +81,12 @@ startar den på port 0. Env läses bara i `index.js`.
   med felställd klocka. En sådan tid gör både sträckan dit **och** sträckan därifrån
   omätbar, eftersom den senare spänner över två sträckor. Hellre ingen siffra än en
   påhittad. WinSplits gör samma sak.
+- **En negativ tid är ingen tid.** Eventor skriver ibland `-82:00` som sträcktid och
+  måltider som ligger före starttiden. I en skarp spegel var 236 kumulativa splits och 25
+  sluttider negativa sedan 2022, varav nio på resultat med status OK — och de gick rakt in i
+  bomanalysen. `tillSekunder` ger `null` för dem, och `städaNegativaTider` nollar de som redan
+  hunnit sparas. Minustecknet gällde dessutom bara första fältet, så `-1:05:30` räknades som
+  −3270 i stället för −3930.
 - **Tider är sekunder internt.** Eventors eget XML skriver `29:23`, IOF XML skriver rena
   sekunder. All tolkning sker i `lib/tid.js`. Saknad tid är `null`, aldrig `0` — en
   kontroll utan tid betyder trasig enhet, inte att löparen var där på noll sekunder.
