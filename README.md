@@ -146,7 +146,7 @@ ingen ser men alla underhåller.
 
 ## Drift
 
-Tjänsten kör som Docker-container på neomeda-nas, `http://neomeda-nas:3466` över Tailscale.
+Tjänsten kör som Docker-container på en NAS, `http://<nas-värdnamn>:3466` över Tailscale.
 **Ingen publik exponering:** spegeln bär personuppgifter om drygt 30 000 löpare (KRAV-15).
 Backup tas dagligen i två lager — lokalt på NAS:en och på en annan fysisk volym — och två
 monitorer i Uptime Kuma bevakar både hälso-endpointen och containern. Umami-scriptet har

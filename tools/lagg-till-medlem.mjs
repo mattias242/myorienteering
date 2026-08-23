@@ -1,8 +1,8 @@
 // Betar av klubbens medlemmar en i taget och gör dem till profiler om de har
 // sprungit de senaste fem åren (KRAV-1: en medlem per körning håller nere trafiken).
 //
-//   node tools/lagg-till-medlem.mjs --namn "Willy Fjällborg"
-//   node tools/lagg-till-medlem.mjs --id 116666
+//   node tools/lagg-till-medlem.mjs --namn "Anna Andersson"
+//   node tools/lagg-till-medlem.mjs --id 123456
 //   node tools/lagg-till-medlem.mjs             # nästa obehandlade medlem
 //   node tools/lagg-till-medlem.mjs --tills-aktiv   # kör tills en aktiv medlem lagts till
 //   node tools/lagg-till-medlem.mjs --status    # hur långt vi kommit

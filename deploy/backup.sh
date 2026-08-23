@@ -1,5 +1,5 @@
 #!/bin/bash
-# Backup av MyOrienteering på neomeda-nas.
+# Backup av MyOrienteering på NAS:en.
 #
 # Lager 1: konsistent snapshot till /volume2/docker/myorienteering/backup (14 dagar)
 # Lager 2: kopia till /volume1/NetBackup/myorienteering — annan fysisk volym (30 dagar)

@@ -276,7 +276,7 @@ sprungit samma tävling blir gratis.
 
 ## Deployment
 
-Se `deploy/DRIFTSATTNING.md`. Kort: Docker på neomeda-nas, `http://neomeda-nas:3466` över
+Se `deploy/DRIFTSATTNING.md`. Kort: Docker på NAS:en, `http://<nas-värdnamn>:3466` över
 Tailscale, **ingen publik exponering** eftersom spegeln bär personuppgifter om drygt
 30 000 löpare.
 

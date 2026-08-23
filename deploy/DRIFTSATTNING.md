@@ -1,20 +1,25 @@
 # Driftsättning
 
-Tjänsten kör som Docker-container på neomeda-nas i `/volume2/docker/myorienteering`.
+> **Konkreta adresser, id:n och sökvägar står i `deploy/HEMLIGT.md`**, som är gitignorerad.
+> Det här dokumentet beskriver hur driften fungerar; platshållarna `<nas-värdnamn>`,
+> `<tunnel-id>` och de andra fylls i därifrån. Skälet är att repot är publikt och att en
+> karta över hemnätverket inte hör hemma där — samma princip som att `.env` aldrig checkas in.
+
+Tjänsten kör som Docker-container på <nas-värdnamn> i `<volym>/docker/myorienteering`.
 
 | | |
 |---|---|
-| Adress (Tailscale) | `http://neomeda-nas:3466` |
-| Adress (LAN) | `http://neomeda-nas.lan:3466` |
+| Adress (Tailscale) | `http://<nas-värdnamn>:3466` |
+| Adress (LAN) | `http://<nas-värdnamn>:3466` |
 | Port på NAS | 3466 → 3457 i containern |
-| Databas | `/volume2/docker/myorienteering/data/myorienteering.db` |
-| Hemligheter | `/volume2/docker/myorienteering/.env` (chmod 600) |
+| Databas | `<volym>/docker/myorienteering/data/myorienteering.db` |
+| Hemligheter | `<volym>/docker/myorienteering/.env` (chmod 600) |
 
-## Åtkomst utifrån: myo.neomeda.eu
+## Åtkomst utifrån: <publik-domän>
 
 Publik adress, men **inte publik tjänst**. Cloudflare Access ligger framför och släpper
 bara in en godkänd e-postadress; allt annat omdirigeras till inloggning, även `/api/*`.
-Verifierat: `GET /api/health` utan session ger 302 till `neomeda.cloudflareaccess.com`.
+Verifierat: `GET /api/health` utan session ger 302 till `<team>.cloudflareaccess.com`.
 
 Trafiken går via en **Cloudflare Tunnel** — NAS:en kopplar ut, ingen port öppnas i
 routern och ingen origin exponeras. Ingress-reglerna bor hos Cloudflare
@@ -22,12 +27,12 @@ routern och ingen origin exponeras. Ingress-reglerna bor hos Cloudflare
 
 | | |
 |---|---|
-| Tunnel | `myorienteering`, id `2f088083-b300-4770-93e2-bd4f3a356b61` |
-| Ingress | `myo.neomeda.eu` → `http://192.168.1.110:3466`, annars 404 |
+| Tunnel | `myorienteering`, id `<tunnel-id>` |
+| Ingress | `<publik-domän>` → `http://<nas-lan-ip>:3466`, annars 404 |
 | DNS | CNAME `myo` → `<tunnel-id>.cfargotunnel.com`, proxied |
 | Access-app | `MyOrienteering`, session 168 h, policy "Endast Mattias" |
 | Inloggning | engångskod på mejl (onetimepin) |
-| Container | `/volume2/docker/myo-cloudflared` |
+| Container | `<volym>/docker/myo-cloudflared` |
 
 **Ordningen spelar roll:** Access-skyddet skapades *innan* tunneln startades. Hade
 tunneln kommit först hade tjänsten stått öppen i mellantiden.
@@ -37,18 +42,23 @@ MyOrienteering → policyn "Endast Mattias" → lägg till e-postadress.
 
 **Ingen oskyddad publik exponering.** Spegeln innehåller namn, klubb och
 resultathistorik för drygt 30 000 löpare, varav de allra flesta aldrig har bett om att
-finnas här (KRAV-15). Tailscale fungerar fortfarande parallellt på `neomeda-nas:3466`.
+finnas här (KRAV-15). Tailscale fungerar fortfarande parallellt på `<nas-värdnamn>:3466`.
 
 ## Deploya om
 
 ```bash
 tar czf /tmp/myo.tar.gz --exclude=node_modules --exclude=.git --exclude=data \
   --exclude='*.db' --exclude='*.log' --exclude=.env .
-scp -O /tmp/myo.tar.gz mattiaswahlberg@neomeda-nas.lan:/volume2/docker/myorienteering/
-ssh mattiaswahlberg@neomeda-nas.lan "cd /volume2/docker/myorienteering && \
+scp -O /tmp/myo.tar.gz <användare>@<nas-värdnamn>:<volym>/docker/myorienteering/
+ssh <användare>@<nas-värdnamn> "cd <volym>/docker/myorienteering && \
   tar xzf myo.tar.gz && \
+  sed -i \"s|MYO_UMAMI_URL|<umami-script-url>|; s|MYO_UMAMI_ID|<umami-website-id>|\" public/*.html && \
   /var/packages/ContainerManager/target/usr/bin/docker-compose up -d --build"
 ```
+
+**`sed`-raden är inte valfri.** `public/*.html` bär platshållare i stället för Umami-nyckeln,
+eftersom repot är publikt (se `HEMLIGT.md`). Utan ersättningen laddas ingen statistik — sidan
+fungerar ändå, scripttaggen pekar bara på en adress som inte finns.
 
 `data/` och `.env` ligger utanför tarballen och rörs aldrig av en omdeploy.
 Tar-varningar om `LIBARCHIVE.xattr.com.apple.provenance` är macOS utökade attribut och
@@ -61,7 +71,7 @@ Tabellerna skapas automatiskt vid start (`CREATE TABLE IF NOT EXISTS`), men de b
 profiler. Modellen måste köras mot NAS:ens egen databas:
 
 ```bash
-ssh mattiaswahlberg@neomeda-nas.lan \
+ssh <användare>@<nas-värdnamn> \
   "/var/packages/ContainerManager/target/usr/bin/docker exec myorienteering node tools/modellera.mjs"
 ```
 
@@ -78,7 +88,7 @@ Distansfiltret på konkurrentsidan visar då noll lopp för varje distans, utan 
 ser trasigt ut. Backfillen hämtar den ur Eventors kalender:
 
 ```bash
-ssh mattiaswahlberg@neomeda-nas.lan \
+ssh <användare>@<nas-värdnamn> \
   "/var/packages/ContainerManager/target/usr/bin/docker exec myorienteering node tools/synka-distanser.mjs"
 ```
 
@@ -95,7 +105,7 @@ som "luckor" efter en lyckad körning — det är de månaderna.
 ### Bakåtsynk av stafetthistorik
 
 ```bash
-ssh mattiaswahlberg@neomeda-nas.lan \
+ssh <användare>@<nas-värdnamn> \
   "/var/packages/ContainerManager/target/usr/bin/docker exec myorienteering \
    node tools/synka-stafetter.mjs --från 2019-01-01"
 ```
@@ -113,7 +123,7 @@ En vanlig synk hoppar över tävlingar som redan är speglade (KRAV-1), så ett 
 förblir tomt för alltid. Hämta om just stafetterna i stället:
 
 ```bash
-ssh mattiaswahlberg@neomeda-nas.lan \
+ssh <användare>@<nas-värdnamn> \
   "/var/packages/ContainerManager/target/usr/bin/docker exec myorienteering node tools/uppdatera-stafetter.mjs"
 ```
 
@@ -134,7 +144,7 @@ containern.
 
 ```bash
 D=/var/packages/ContainerManager/target/usr/bin/docker
-/volume2/docker/myorienteering/backup.sh                  # 1. backup först, alltid
+<volym>/docker/myorienteering/backup.sh                  # 1. backup först, alltid
 ssh … "$D exec myorienteering node tools/gallra.mjs"      # 2. torrkörning
 ssh … "$D exec myorienteering node tools/gallra.mjs --skarpt"
 ssh … "$D exec myorienteering node tools/modellera.mjs"   # 3. obligatoriskt efteråt
@@ -160,8 +170,8 @@ men kraschar direkt vid första databasanropet.
 `PRAGMA integrity_check` **och** en radräkning (ett tomt schema klarar integritetstestet
 galant), och lägger arkivet på två ställen:
 
-- `/volume2/docker/myorienteering/backup` — 14 dagar
-- `/volume1/NetBackup/myorienteering` — annan fysisk volym, 30 dagar
+- `<volym>/docker/myorienteering/backup` — 14 dagar
+- `<volym>/NetBackup/myorienteering` — annan fysisk volym, 30 dagar
 
 Arkivet är ~67 MB och innehåller databasen plus `.env`, `Dockerfile` och
 `docker-compose.yml`. Chmod 600 — det bär både Eventor-nyckeln och personuppgifterna.
@@ -169,9 +179,9 @@ Arkivet är ~67 MB och innehåller databasen plus `.env`, `Dockerfile` och
 Återställning:
 
 ```bash
-ARK=$(ls -t /volume2/docker/myorienteering/backup/*.tar.gz | head -1)
+ARK=$(ls -t <volym>/docker/myorienteering/backup/*.tar.gz | head -1)
 tar xzf "$ARK" -C /tmp/atersta
-cp /tmp/atersta/myorienteering.db /volume2/docker/myorienteering/data/
+cp /tmp/atersta/myorienteering.db <volym>/docker/myorienteering/data/
 ```
 
 **Schemaläggningen måste läggas in i DSM** (kräver root, går inte via SSH):
@@ -179,23 +189,23 @@ Control Panel → Task Scheduler → Create → Scheduled Task → User-defined 
 Användare `mattiaswahlberg`, dagligen kl 04:00, kommando:
 
 ```
-/volume2/docker/myorienteering/backup.sh
+<volym>/docker/myorienteering/backup.sh
 ```
 
 ## Övervakning
 
 Två monitorer i Uptime Kuma, tillagda via `monitors.json` som resten:
 
-- `myorienteering` (NAS-tjänster) — HTTP mot `http://192.168.1.110:3466/api/health`
+- `myorienteering` (NAS-tjänster) — HTTP mot `http://<nas-lan-ip>:3466/api/health`
 - `app: myorienteering` (NAS-containrar) — containerstatus via docker.sock
 
 Hälso-endpointen läser databasen, så en 200:a betyder att både processen och spegeln
-lever. Statussida: `http://neomeda-nas:3462/status/nas`.
+lever. Statussida: `http://<nas-värdnamn>:3462/status/nas`.
 
 ## Statistik
 
-Umami (egen instans på `umami.neomeda.se`), website-id
-`049a5255-6173-4faf-8894-2e2c5762acbb`.
+Umami (egen instans på `<umami-värd>`), website-id
+`<umami-website-id>`.
 
 Scriptet har **`data-exclude-search="true"`**. Utan det hade Umami lagrat våra
 query-strängar, och de bär person-id: `?profil=116666`, `?race=…&klass=…`. Det hade
@@ -206,7 +216,7 @@ Innehållsblockerare stoppar ofta analysdomäner, så saknad statistik betyder i
 nödvändigtvis att något är trasigt. Verifiera serversidan med:
 
 ```bash
-curl -s -X POST https://umami.neomeda.se/api/send -H 'Content-Type: application/json' \
-  -d '{"type":"event","payload":{"website":"049a5255-6173-4faf-8894-2e2c5762acbb",
-       "hostname":"neomeda-nas","url":"/test"}}'
+curl -s -X POST https://<umami-värd>/api/send -H 'Content-Type: application/json' \
+  -d '{"type":"event","payload":{"website":"<umami-website-id>",
+       "hostname":"<nas-värdnamn>","url":"/test"}}'
 ```
