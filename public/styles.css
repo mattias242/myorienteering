@@ -476,3 +476,7 @@ details.utan-bommar summary {
 .pyramidstapel.man { background: var(--skog); opacity: 0.85; }
 .stapel-legend i.kvinnor { background: var(--accent); opacity: 0.72; }
 .stapel-legend i.man { background: var(--skog); opacity: 0.85; }
+
+/* Ett år med tunn spegel bleks. Siffran är sann men jämförbar bara med sig själv —
+   den säger hur mycket som hämtats hem, inte hur många som sprang. */
+.stapelrad.tunt { opacity: 0.42; }

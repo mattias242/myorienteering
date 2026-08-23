@@ -35,14 +35,62 @@ function dbMedKlubb() {
   return db;
 }
 
+test('år med tunn spegel märks ut — annars läses täckning som tillväxt', () => {
+  // Skarp data: 2019 hade 10 speglade race och 2021–2026 hade 45–111. Kurvan såg ut
+  // som en fördubbling av klubben, men var en fördubbling av synken.
+  const db = dbMedKlubb();
+  // Ett år med många tävlingar bredvid de tunna.
+  for (let i = 0; i < 12; i++) {
+    db.sparaLopp(lopp(100 + i, 100 + i, `2025-06-${String(i + 1).padStart(2, '0')}`, 'Middle', [10, 11]), 'eventor');
+  }
+  const k = klubbstatistik(db, 361, { nu: NU });
+  const år = (n) => k.aktivaPerÅr.find((r) => r.år === n);
+  assert.equal(år(2024).tunt, true, '2024 har ett race mot 2025 års tretton');
+  assert.equal(år(2025).tunt, false);
+  assert.equal(år(2024).tävlingar, 1);
+  db.stäng();
+});
+
+test('ett år utan starter försvinner inte utan visas som noll', () => {
+  // 2020 hade bara en speglad tävling, och den var en stafett. Stafettsträckor
+  // räknas inte som starter, så året föll ur listan i stället för att visa noll.
+  const db = dbMedKlubb();
+  db.sparaLopp(
+    {
+      event: { id: 900, namn: 'Bara stafett' },
+      race: { id: 900, namn: '', datum: '2020-06-13', distans: null },
+      klasser: [
+        {
+          id: 9, namn: 'H21',
+          lag: [{ namn: 'Laget', nyckel: 'Laget', tidSek: 100, status: 'OK' }],
+          resultat: [
+            { person: { id: 10, namn: 'Löpare 10', organisationId: 361 }, tidSek: 50, status: 'OK',
+              godkänd: true, lagNamn: 'Laget', lagNyckel: 'Laget', stafettsträcka: 1, splits: [] },
+          ],
+        },
+      ],
+    },
+    'eventor',
+  );
+  const k = klubbstatistik(db, 361, { nu: NU });
+  const år2020 = k.aktivaPerÅr.find((r) => r.år === 2020);
+  assert.ok(år2020, '2020 ska finnas i listan');
+  assert.equal(år2020.antal, 0, 'ingen individuell start');
+  assert.equal(år2020.tävlingar, 1);
+  db.stäng();
+});
+
 test('aktiva medlemmar räknas per år', () => {
   const db = dbMedKlubb();
   const k = klubbstatistik(db, 361, { nu: NU });
-  assert.deepEqual(k.aktivaPerÅr, [
-    { år: 2024, antal: 3 },
-    { år: 2025, antal: 2 },
-    { år: 2026, antal: 2 },
-  ]);
+  assert.deepEqual(
+    k.aktivaPerÅr.map((r) => [r.år, r.antal]),
+    [
+      [2024, 3],
+      [2025, 2],
+      [2026, 2],
+    ],
+  );
   db.stäng();
 });
 

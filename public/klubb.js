@@ -47,16 +47,26 @@ function ritaAktiva(rader) {
     q('#aktiva').innerHTML = '<p class="tom">Inga speglade lopp ännu.</p>';
     return;
   }
-  const max = Math.max(...rader.map((r) => r.antal));
-  q('#aktiva').innerHTML = rader
-    .map(
-      (r) => `<div class="stapelrad">
+  const max = Math.max(...rader.map((r) => r.antal), 1);
+  const tunna = rader.filter((r) => r.tunt);
+  q('#aktiva').innerHTML =
+    rader
+      .map(
+        (r) => `<div class="stapelrad${r.tunt ? ' tunt' : ''}" title="${r.tävlingar} speglade tävlingar${
+          r.tunt ? ' — tunt underlag' : ''
+        }">
         <span class="stapeletikett siffra">${r.år}</span>
         <span class="stapelspår"><span class="stapelfyllnad" style="width:${(r.antal / max) * 100}%"></span></span>
         <span class="stapeltal siffra">${r.antal}</span>
       </div>`,
-    )
-    .join('');
+      )
+      .join('') +
+    (tunna.length > 0
+      ? `<p class="svag" style="font-size:0.8rem;margin:0.6rem 0 0">` +
+        `Blekta år har tunt underlag: ${tunna
+          .map((r) => `${r.år} (${r.tävlingar} speglade tävlingar)`)
+          .join(', ')}. Det säger hur mycket som hämtats hem, inte hur många som sprang.</p>`
+      : '');
 }
 
 /**

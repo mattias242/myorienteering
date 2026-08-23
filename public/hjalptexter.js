@@ -221,7 +221,11 @@ export const HJÄLP = {
       'starter det blev. En stafett räknas som en tävling även om man sprang fyra sträckor.\n\n' +
       'Talet vilar på vad som finns speglat, inte på medlemsregistret. Har någon sprungit ' +
       'tävlingar som aldrig hämtats hem syns hen inte här. Innevarande år är förstås inte ' +
-      'färdigt — jämför det med föregående år först i november.',
+      'färdigt — jämför det med föregående år först i november.\n\n' +
+      '**Blekta år har tunt underlag.** Medlemssynken hämtar fem år bakåt, så äldre år ' +
+      'innehåller bara det som kommit in på andra vägar. 2019 har tio speglade tävlingar mot ' +
+      'ett normalårs hundra, och 2020 har en enda — det ser ut som att klubben var liten då, ' +
+      'men det är synken som är tunn. Jämför bara år som inte är blekta.',
   },
   alderspyramid: {
     rubrik: 'Hur läses pyramiden?',
