@@ -802,3 +802,42 @@ test('stafetter som saknar något av de nya fälten listas för backfill', () =>
   assert.deepEqual(db.stafettEventUtanOrdning(), [40180], 'saknar växlingsplacering');
   db.stäng();
 });
+
+test('parallella sträckor kräver ingen egen växlingsplacering', () => {
+  // Vid en växling med parallella sträckor definieras lagets placering en gång, inte
+  // en gång per löpare. Eventor sätter den på den första. Skarp data: 894 av 895
+  // saknade placeringar låg på ordning 2 eller 3.
+  const db = nyDb();
+  db.sparaLopp(
+    {
+      ...STAFETT,
+      klasser: [{
+        ...STAFETT.klasser[0],
+        resultat: [
+          { person: { id: 200010, namn: 'Första parallella' }, tidSek: 100, status: 'OK', godkänd: true,
+            lagNamn: 'Stenungsunds OK 1', lagNyckel: 'Stenungsunds OK 1', stafettsträcka: 1,
+            stafettsträckaOrdning: 1, lagplaceringEfter: 2, lagtidEfterSek: 100, splits: [] },
+          { person: { id: 200011, namn: 'Andra parallella' }, tidSek: 110, status: 'OK', godkänd: true,
+            lagNamn: 'Stenungsunds OK 1', lagNyckel: 'Stenungsunds OK 1', stafettsträcka: 1,
+            stafettsträckaOrdning: 2, lagplaceringEfter: null, splits: [] },
+        ],
+      }],
+    },
+    'eventor',
+  );
+  assert.deepEqual(db.stafettEventUtanOrdning(), [], 'den parallella saknar placering med rätta');
+  db.stäng();
+});
+
+test('ett lag som inte fullföljde gör inte tävlingen evigt ohämtad', () => {
+  // Sträckor med status OK i ett felstämplat lag har ingen växlingsplacering, och
+  // det är korrekt — ett diskat lag har ingen placering. Skarp data: 5 761 sådana
+  // sträckor, som fick backfillen att lista 23 tävlingar som ofullständiga varje
+  // gång, hur många gånger den än kördes.
+  const db = nyDb();
+  db.sparaLopp(STAFETT, 'eventor');
+  db.rå.prepare("UPDATE lag SET status = 'MisPunch'").run();
+  db.rå.prepare('UPDATE resultat SET lagplacering_efter = NULL WHERE lag_id IS NOT NULL').run();
+  assert.deepEqual(db.stafettEventUtanOrdning(), [], 'laget fullföljde inte — inget att hämta');
+  db.stäng();
+});

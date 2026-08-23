@@ -449,3 +449,61 @@ export function ritaDistansval(element, vald) {
       `<button class="liten ${värde === vald ? 'primar' : ''}" data-distans="${värde}">${text}</button>`,
   ).join('');
 }
+
+/**
+ * Placeringskurvan genom en stafett (KRAV-23).
+ *
+ * En linje per lag, x = växling, y = placering. **Y-axeln är vänd**: plats 1 ligger
+ * överst, som i en resultatlista. Det är stafettens egen berättelse och något ingen
+ * annan vy i systemet kan visa — att laget låg trea efter första växeln, tappade
+ * till femte, och tog sig tillbaka.
+ *
+ * Bara lag med placering på varje växel ritas. Ett lag som brutit har en kurva som
+ * slutar i tomma intet, och en linje som bara försvinner läses som att laget föll
+ * tillbaka — inte som att det aldrig kom fram.
+ */
+export function placeringskurva(lag, { mittLagId = null } = {}) {
+  const serier = lag
+    .map((l) => ({
+      id: l.id,
+      namn: l.namn,
+      mitt: l.id === mittLagId,
+      platser: l.sträckor.map((s) => s.lagplaceringEfter),
+    }))
+    .filter((s) => s.platser.length > 1 && s.platser.every((p) => typeof p === 'number' && p > 0));
+
+  if (serier.length < 2) return '';
+
+  const växlingar = Math.max(...serier.map((s) => s.platser.length));
+  const sämsta = Math.max(...serier.flatMap((s) => s.platser));
+  const b = 340;
+  const h = 200;
+  const vä = 26;
+  const hö = 12;
+  const upp = 14;
+  const ned = 26;
+
+  const px = (i) => vä + (växlingar > 1 ? i / (växlingar - 1) : 0.5) * (b - vä - hö);
+  // Plats 1 överst: y växer nedåt med placeringen.
+  const py = (plats) => upp + ((plats - 1) / Math.max(1, sämsta - 1)) * (h - upp - ned);
+
+  const linje = (s) =>
+    `<polyline class="kurva ${s.mitt ? 'mitt' : ''}" points="${s.platser
+      .map((p, i) => `${px(i).toFixed(1)},${py(p).toFixed(1)}`)
+      .join(' ')}" fill="none"><title>${esc(s.namn)}</title></polyline>`;
+
+  // Mitt lag ritas sist så att det hamnar överst bland de andra.
+  const ordnade = [...serier.filter((s) => !s.mitt), ...serier.filter((s) => s.mitt)];
+
+  const axel =
+    `<text x="0" y="${py(1) + 3}" class="tick">1</text>` +
+    `<text x="0" y="${py(sämsta) + 3}" class="tick">${sämsta}</text>` +
+    Array.from({ length: växlingar }, (_, i) =>
+      `<text x="${px(i).toFixed(1)}" y="${h - 8}" class="tick" text-anchor="middle">${i + 1}</text>`,
+    ).join('');
+
+  return (
+    `<svg class="placeringskurva" viewBox="0 0 ${b} ${h}" role="img" ` +
+    `aria-label="Lagens placering efter varje växling">${axel}${ordnade.map(linje).join('')}</svg>`
+  );
+}

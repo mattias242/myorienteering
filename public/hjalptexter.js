@@ -268,6 +268,16 @@ export const HJÄLP = {
       'gafflingsvarianterna är byggda för att vara lika långa — och de placeringar Eventor ' +
       'själv räknat ut.',
   },
+  placeringskurva: {
+    rubrik: 'Vad visar kurvan?',
+    text:
+      'Varje linje är ett lag, och varje steg åt höger är en växling. **Plats 1 ligger ' +
+      'överst**, som i en resultatlista — en linje som stiger är ett lag som tar sig framåt.\n\n' +
+      'Placeringarna är Eventors egna, uträknade vid varje växel. Det är den enda siffra i ' +
+      'stafetten som säger något om laget snarare än om löparen.\n\n' +
+      'Lag som inte fullföljde saknar placering på någon växel och ritas inte alls. En linje ' +
+      'som bara tar slut läses som ett tapp, inte som ett brutet lopp — och det vore fel.',
+  },
   synk: {
     rubrik: 'Var kommer data ifrån?',
     text:

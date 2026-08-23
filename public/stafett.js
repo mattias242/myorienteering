@@ -7,6 +7,7 @@ import {
   aktivProfil,
   ritaHuvud,
   visaAktivProfil,
+  placeringskurva,
 } from './gemensam.js';
 import { ritaHjälp } from './hjalp.js';
 
@@ -75,6 +76,7 @@ async function visaStafett(raceId, klassId) {
     q('#detalj-rubrik').textContent = `${d.eventNamn ?? 'Stafett'} · ${d.klassNamn ?? ''} · ${d.datum ?? ''}`;
     document.title = `${d.klassNamn ?? 'Stafett'} — ${d.eventNamn ?? 'MyOrienteering'}`;
     ritaLänkar(d.länkar);
+    ritaKurva(d.lag);
     ritaLag(d.lag);
   } catch (fel) {
     q('#detalj').innerHTML = `<p class="fel">${esc(fel.message)}</p>`;
@@ -93,6 +95,20 @@ function ritaLänkar(länkar) {
   plats.hidden = false;
 }
 
+/** Vilket lag är mitt? Det som har en av mina sträckor. */
+function mittLagId(lag) {
+  const mitt = lag.find((l) => l.sträckor.some((s) => String(s.person.id) === String(profil)));
+  return mitt?.id ?? null;
+}
+
+function ritaKurva(lag) {
+  const svg = placeringskurva(lag, { mittLagId: mittLagId(lag) });
+  q('#kurva').hidden = !svg;
+  if (!svg) return;
+  q('#kurvritning').innerHTML = svg;
+  ritaHjälp(q('#kurva'));
+}
+
 /**
  * Ett lag per block, sträckorna i ordning.
  *
@@ -106,6 +122,7 @@ function ritaLag(lag) {
     q('#detalj').innerHTML = '<p class="tom">Inga lag i den här klassen.</p>';
     return;
   }
+  const mitt = mittLagId(lag);
   q('#detalj').innerHTML = lag
     .map((l) => {
       const rader = l.sträckor
@@ -118,7 +135,7 @@ function ritaLag(lag) {
           </tr>`,
         )
         .join('');
-      return `<div class="lagblock">
+      return `<div class="lagblock${l.id === mitt ? ' mitt' : ''}">
         <div class="laghuvud">
           <span class="titel">${esc(l.namn)}</span>
           <span class="höger siffra">${lagtid(l)}${l.placering ? ` · ${l.placering}` : ''}</span>

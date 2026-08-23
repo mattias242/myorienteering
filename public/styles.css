@@ -504,6 +504,17 @@ table.lagstrackor th {
   padding-bottom: 0.3rem;
 }
 table.lagstrackor td { text-align: right; padding: 0.15rem 0; }
-table.lagstrackor .str { width: 2.6rem; text-align: left; color: var(--svag); }
+/* Bred nog för "12:4" — 25manna har parallella sträckor och tvåsiffriga nummer,
+   och utan marginal sitter sträcknumret ihop med namnet. */
+table.lagstrackor .str { width: 3.4rem; padding-right: 0.5rem; text-align: left; color: var(--svag); }
 table.lagstrackor .namn { text-align: left; font-family: var(--ui); width: 100%; }
 table.lagstrackor th.namn, table.lagstrackor th.str { text-align: left; }
+
+/* Placeringskurvan: en linje per lag, plats 1 överst. Fältet i grått så att det
+   egna laget syns — utan kontrast är tjugo magenta linjer bara ett nystan. */
+.placeringskurva { width: 100%; max-width: 34rem; height: auto; display: block; margin: 0 auto 0.6rem; }
+.placeringskurva .kurva { stroke: var(--ram-stark); stroke-width: 1.2; }
+.placeringskurva .kurva.mitt { stroke: var(--accent); stroke-width: 2.4; }
+.placeringskurva .tick { fill: var(--svag); font-family: var(--mono); font-size: 9px; }
+
+.lagblock.mitt { background: var(--accent-svag); border-radius: 8px; padding-left: 0.6rem; padding-right: 0.6rem; }
