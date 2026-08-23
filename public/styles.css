@@ -480,3 +480,30 @@ details.utan-bommar summary {
 /* Ett år med tunn spegel bleks. Siffran är sann men jämförbar bara med sig själv —
    den säger hur mycket som hämtats hem, inte hur många som sprang. */
 .stapelrad.tunt { opacity: 0.42; }
+
+/* --- Stafettvyn (KRAV-23) -------------------------------------------------- */
+
+.lagblock { padding: 0.7rem 0; border-bottom: 1px solid var(--ram); }
+.lagblock:last-child { border-bottom: none; }
+.laghuvud { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; }
+.laghuvud .titel { font-weight: 600; font-size: 0.93rem; }
+
+table.lagstrackor {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 0.4rem;
+  font: 400 0.82rem/1.5 var(--mono);
+  font-variant-numeric: tabular-nums;
+}
+table.lagstrackor th {
+  font: 500 0.62rem/1 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--svag);
+  text-align: right;
+  padding-bottom: 0.3rem;
+}
+table.lagstrackor td { text-align: right; padding: 0.15rem 0; }
+table.lagstrackor .str { width: 2.6rem; text-align: left; color: var(--svag); }
+table.lagstrackor .namn { text-align: left; font-family: var(--ui); width: 100%; }
+table.lagstrackor th.namn, table.lagstrackor th.str { text-align: left; }

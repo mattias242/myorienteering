@@ -24,8 +24,23 @@ After(function () {
   this.db?.stäng();
 });
 
+/**
+ * Hämtar och kastar med kroppen i felmeddelandet.
+ *
+ * En bar `assert.equal(svar.status, 200)` säger bara "401 !== 200" och lämnar en
+ * att gissa vem som svarade. Kroppen säger det direkt.
+ */
+async function hämtaJson(url) {
+  const svar = await fetch(url);
+  if (svar.status !== 200) {
+    const text = await svar.text().catch(() => '(kunde inte läsas)');
+    throw new Error(`${url} svarade ${svar.status}: ${text.slice(0, 300)}`);
+  }
+  return svar.json();
+}
+
 /** Startar servern på port 0, som i meos-receipt — varje scenario får sin egen. */
-function startaServer(värld) {
+async function startaServer(värld) {
   if (värld.server) return värld.bas;
   const app = createApp({
     db: värld.db,
@@ -33,7 +48,17 @@ function startaServer(värld) {
     organisationId: värld.organisationId ?? null,
     nu: värld.nu ?? (() => new Date()),
   });
-  värld.server = app.listen(0);
+  // Bind uttryckligen till 127.0.0.1, inte till alla gränssnitt. Maskinen kan ha
+  // andra processer på specifika 127.0.0.1-portar i det efemära intervallet, och en
+  // mer specifik bindning vinner — då gick testets anrop dit i stället och kom
+  // tillbaka som 401 från något helt annat. Nu krockar bindningen högljutt i stället.
+  värld.server = app.listen(0, '127.0.0.1');
+  // Med uttrycklig värd blir bindningen asynkron, och address() är null tills
+  // 'listening' kommit. Utan väntan kraschar varje scenario på null.port.
+  await new Promise((klar, fel) => {
+    värld.server.once('listening', klar);
+    värld.server.once('error', fel);
+  });
   värld.bas = `http://127.0.0.1:${värld.server.address().port}`;
   return värld.bas;
 }
@@ -233,7 +258,7 @@ Given('speglade resultat för klassen {string} på {string} med källan {string}
 });
 
 When('jag hämtar analysen för klassen via API:t', async function () {
-  const bas = startaServer(this);
+  const bas = await startaServer(this);
   const svar = await fetch(`${bas}/api/tavling/900/klass/1/analys`);
   assert.equal(svar.status, 200);
   this.svar = await svar.json();
@@ -274,12 +299,12 @@ Then('saknas externa länkar helt', function () {
 });
 
 When('jag hämtar mina stafetter via API:t', async function () {
-  const bas = startaServer(this);
+  const bas = await startaServer(this);
   this.svar = await (await fetch(`${bas}/api/stafetter?profil=200003`)).json();
 });
 
 When('jag hämtar stafetten via API:t', async function () {
-  const bas = startaServer(this);
+  const bas = await startaServer(this);
   this.svar = await (await fetch(`${bas}/api/stafett/42345/klass/612345`)).json();
 });
 
@@ -348,10 +373,8 @@ Given('en medlem utan känt födelseår', function () {
 });
 
 When('jag hämtar klubbstatistiken via API:t', async function () {
-  const bas = startaServer(this);
-  const svar = await fetch(`${bas}/api/klubb`);
-  assert.equal(svar.status, 200);
-  this.svar = await svar.json();
+  const bas = await startaServer(this);
+  this.svar = await hämtaJson(`${bas}/api/klubb`);
 });
 
 Then('var {int} medlemmar aktiva {int}', function (antal, år) {
@@ -417,12 +440,12 @@ Given('två speglade sprintlopp där {string} är snabbare men bommar', function
 });
 
 When('jag hämtar konkurrenterna via API:t', async function () {
-  const bas = startaServer(this);
+  const bas = await startaServer(this);
   this.svar = await (await fetch(`${bas}/api/foljer?profil=1`)).json();
 });
 
 When('jag hämtar konkurrenterna för distansen {string}', async function (distans) {
-  const bas = startaServer(this);
+  const bas = await startaServer(this);
   this.svar = await (await fetch(`${bas}/api/foljer?profil=1&distans=${distans}`)).json();
 });
 
@@ -441,7 +464,7 @@ Then('finns inga bubblor', function () {
 });
 
 When('jag hämtar min utveckling för distansen {string}', async function (distans) {
-  const bas = startaServer(this);
+  const bas = await startaServer(this);
   this.svar = await (await fetch(`${bas}/api/person/1/trend?distans=${distans}`)).json();
 });
 
@@ -474,7 +497,7 @@ Given('en anmälan till {string} utan känt datum', function (eventNamn) {
 
 When('jag hämtar startsidan den {string}', async function (datum) {
   this.nu = () => new Date(`${datum}T12:00:00Z`);
-  const bas = startaServer(this);
+  const bas = await startaServer(this);
   const svar = await fetch(`${bas}/api/dashboard?profil=1`);
   assert.equal(svar.status, 200);
   this.svar = await svar.json();

@@ -255,6 +255,19 @@ export const HJÄLP = {
       'Listan är alltså en fråga att ställa, inte ett svar: **vilka är det värt att höra av ' +
       'sig till?**',
   },
+  stafett: {
+    rubrik: 'Varför ingen bomanalys på stafett?',
+    text:
+      'Stafettbanor är **gafflade**: löparna på samma sträcka springer samma kontroller i ' +
+      'olika ordning, och ofta inte ens samma kontroller. På en uppmätt DM-stafett hade nio ' +
+      'löpare på sträckan sju olika kontrollmängder, med som mest två i en grupp.\n\n' +
+      'Bomanalysen jämför din tid på en sträcka mot de 25 procent snabbaste **på samma ' +
+      'sträcka**. Med två löpare i en gafflingsgrupp finns inget att jämföra med, och en ' +
+      'siffra räknad på det vore påhittad snarare än osäker.\n\n' +
+      'Det som visas är därför vad som faktiskt går att jämföra: sträckans totaltid — ' +
+      'gafflingsvarianterna är byggda för att vara lika långa — och de placeringar Eventor ' +
+      'själv räknat ut.',
+  },
   synk: {
     rubrik: 'Var kommer data ifrån?',
     text:

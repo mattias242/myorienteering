@@ -41,6 +41,8 @@ export function statusText(status, godkänd) {
     Disqualified: 'diskad',
     OverTime: 'maxtid',
     NotCompeting: 'utom tävlan',
+    // Stafettspecifikt: ett anmält lag som ströks före start (KRAV-23).
+    Cancelled: 'struket',
   };
   return karta[status] ?? (status ? status.toLowerCase() : '');
 }
@@ -99,6 +101,7 @@ export function navigering(aktiv) {
     ['index.html', 'Översikt'],
     ['person.html', 'Min utveckling'],
     ['konkurrenter.html', 'Konkurrenter'],
+    ['stafett.html', 'Stafett'],
     ['klubb.html', 'Klubben'],
   ];
   return `<nav>${sidor

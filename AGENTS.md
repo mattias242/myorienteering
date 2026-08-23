@@ -254,6 +254,12 @@ sträcklängden vi inte kommer åt; `form` är dagsformen, krympt mot löparens 
 
 ### Tester
 
+**Testservern binder `127.0.0.1`, inte alla gränssnitt.** `app.listen(0)` utan värd band
+`::`, och en utvecklingsmaskin kan ha andra processer på *specifika* `127.0.0.1`-portar i det
+efemära intervallet. En mer specifik bindning vinner, så testets anrop gick ibland till någon
+annans server och kom tillbaka som `401` — ungefär var tionde körning. Med uttrycklig värd blir
+bindningen asynkron, så `startaServer` måste invänta `listening` innan `address()` läses.
+
 `test/` kör med `node:test`, `features/` med cucumber. Enhetstesterna använder
 handkonstruerade miniklasser där PI och bommar går att räkna för hand — inte fixturer man
 måste lita på.
