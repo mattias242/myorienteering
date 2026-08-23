@@ -115,6 +115,8 @@ npm run bdd       # scenarier (cucumber, svenska)
 npm run verify    # båda — definition of done före commit
 ```
 
+Pågående arbete: `docs/STAFETT.md` beskriver vad som återstår av stafettstödet.
+
 Kraven i `docs/KRAV.md` är formulerade som orienterarens behov och refereras från
 feature-filerna. Arbetsordningen är krav → scenario → test → kod, små commits på `main`.
 
