@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { normaliseraNamn, tolkaMedlemsrader, matcha } from '../lib/medlemskap.js';
+import { normaliseraNamn, tolkaMedlemsrader, matcha, slåIhop } from '../lib/medlemskap.js';
 
 test('namn normaliseras utan att tappa svenska tecken', () => {
   assert.equal(normaliseraNamn('  Åsa   Öberg '), 'åsa öberg');
@@ -94,4 +94,43 @@ test('samma person matchas inte till två medlemsrader', () => {
     [{ personId: 1, namn: 'Anna Ek', födelseår: 1990 }],
   );
   assert.equal(träffar.length, 1);
+});
+
+test('flera exporter slås ihop till en förteckning', () => {
+  // Hedersmedlemmar föll ur den första exporten. Kommer de som en egen fil måste
+  // båda gälla — importen ersätter hela tabellen, så en ensam kompletteringsfil
+  // hade raderat de andra 186.
+  const vanliga = tolkaMedlemsrader([
+    { Förnamn: 'Anna', Efternamn: 'Ek', Födelsedatum: '1990-01-01', Kön: 'Kvinna', Medlemstyp: 'Vuxen' },
+  ]);
+  const heders = tolkaMedlemsrader([
+    { Förnamn: 'Bertil', Efternamn: 'Ek', Födelsedatum: '1945-01-01', Kön: 'Man', Medlemstyp: 'Hedersmedlem' },
+  ]);
+  const alla = slåIhop([vanliga, heders]);
+  assert.equal(alla.length, 2);
+  assert.deepEqual(alla.map((r) => r.medlemstyp).sort(), ['Hedersmedlem', 'Vuxen']);
+});
+
+test('samma person i två exporter blir en rad', () => {
+  // Tabellens nyckel är namn plus födelseår. En dubblett hade fällt hela importen
+  // på en nyckelkrock i stället för att bara vara ofarlig.
+  const a = tolkaMedlemsrader([
+    { Förnamn: 'Anna', Efternamn: 'Ek', Födelsedatum: '1990-01-01', Kön: 'Kvinna', Medlemstyp: 'Vuxen' },
+  ]);
+  const b = tolkaMedlemsrader([
+    { Förnamn: 'Anna', Efternamn: 'Ek', Födelsedatum: '1990-01-01', Kön: 'Kvinna', Medlemstyp: 'Hedersmedlem' },
+  ]);
+  const alla = slåIhop([a, b]);
+  assert.equal(alla.length, 1);
+  assert.equal(alla[0].medlemstyp, 'Vuxen', 'första förekomsten vinner');
+});
+
+test('samma namn men olika födelseår är två personer', () => {
+  const a = tolkaMedlemsrader([
+    { Förnamn: 'Hugo', Efternamn: 'Ek', Födelsedatum: '2007-01-01', Kön: 'Man', Medlemstyp: 'Vuxen' },
+  ]);
+  const b = tolkaMedlemsrader([
+    { Förnamn: 'Hugo', Efternamn: 'Ek', Födelsedatum: '1975-01-01', Kön: 'Man', Medlemstyp: 'Hedersmedlem' },
+  ]);
+  assert.equal(slåIhop([a, b]).length, 2);
 });
