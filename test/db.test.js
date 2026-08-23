@@ -706,3 +706,42 @@ test('resultatFörPerson lämnar stafettsträckor utanför som standard', () => 
   assert.deepEqual(med.map((r) => r.stafettsträcka).sort(), [1, 3]);
   db.stäng();
 });
+
+test('stafetterFörPerson ger löparens egna sträckor och lagets utfall', () => {
+  const db = nyDb();
+  db.sparaLopp(STAFETT, 'eventor');
+
+  const mina = db.stafetterFörPerson(200003);
+  assert.equal(mina.length, 1, 'en stafett');
+  const s = mina[0];
+  assert.equal(s.eventNamn, 'DM, stafett, Bohuslän-Dal');
+  assert.equal(s.klassNamn, 'H165');
+  assert.equal(s.datum, '2023-09-24');
+  assert.equal(s.lag.namn, 'Stenungsunds OK 1');
+  assert.equal(s.lag.tidSek, 5078);
+  assert.equal(s.lag.placering, 2);
+  assert.equal(s.antalLag, 1, 'ett lag i klassen');
+  assert.deepEqual(
+    s.minaSträckor.map((x) => [x.stafettsträcka, x.tidSek, x.placering]),
+    [[1, 1291, 3], [3, 1093, 3]],
+    'den saxade löparens båda sträckor, i ordning',
+  );
+  db.stäng();
+});
+
+test('stafetterFörPerson ger nyast först och rör inte individuella lopp', () => {
+  const db = nyDb();
+  db.sparaLopp(LOPP, 'eventor');
+  db.sparaLopp(STAFETT, 'eventor');
+  db.sparaLopp(
+    { ...STAFETT, event: { ...STAFETT.event, id: 50000, namn: 'Nyare stafett' },
+      race: { id: 50000, namn: '', datum: '2025-09-01' } },
+    'eventor',
+  );
+  assert.deepEqual(
+    db.stafetterFörPerson(200003).map((s) => s.datum),
+    ['2025-09-01', '2023-09-24'],
+  );
+  assert.deepEqual(db.stafetterFörPerson(121051), [], 'individuella lopp är inte stafetter');
+  db.stäng();
+});
