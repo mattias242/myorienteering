@@ -4,6 +4,14 @@ import { öppnaDb } from '../lib/db.js';
 import { skapaEventor } from '../lib/eventor.js';
 import { synkaProfil, synkaAnmälningar, importeraIofFil } from '../lib/synk.js';
 
+// Takten mot Eventor styrs ur miljön (KRAV-1). MYO_EVENTOR_PAUS_MS sätter minsta
+// tid mellan anrop, MYO_EVENTOR_MAXFEL hur många serverfel i rad som får passera
+// innan klienten ger upp. Noll betyder av.
+const takt = {
+  pausMs: Number(process.env.MYO_EVENTOR_PAUS_MS ?? 0) || 0,
+  maxFel: Number(process.env.MYO_EVENTOR_MAXFEL ?? 0) || 0,
+};
+
 const argv = process.argv.slice(2);
 const flagga = (namn) => {
   const i = argv.indexOf(`--${namn}`);
@@ -26,7 +34,7 @@ if (fil) {
 }
 
 if (nyckel) {
-  const eventor = skapaEventor({ nyckel, db });
+  const eventor = skapaEventor({ nyckel, db, ...takt });
   const org = await eventor.organisation();
   console.log(`Nyckeln tillhör ${org.namn} (${org.id})`);
 

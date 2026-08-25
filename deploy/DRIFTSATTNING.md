@@ -157,6 +157,34 @@ Steg 3 är inte valfritt: `strack_svarighet` pekar annars på klasser som inte l
 Utfall 2026-08-21: 266 581 → 48 551 resultat, 30 134 → 11 835 personer, 158 MB → 32 MB.
 Analysen på fem stickprovsklasser var bit för bit identisk före och efter.
 
+### Takten mot Eventor
+
+Klienten hade ingen strypning: en synk sköt igenom 88 profiler så fort loopen orkade.
+När Eventor var skört gav det 88 raka 500:or utan att körningen brydde sig — den fortsatte
+hamra på en tjänst som redan låg. Två rattar i miljön, båda av som standard:
+
+| Variabel | Betyder |
+|---|---|
+| `MYO_EVENTOR_PAUS_MS` | minsta tid mellan två anrop, mätt från föregående anrops *start* |
+| `MYO_EVENTOR_MAXFEL` | antal serverfel i rad innan klienten slutar anropa |
+
+```bash
+ssh <användare>@<nas-värdnamn> \
+  "/var/packages/ContainerManager/target/usr/bin/docker exec \
+   -e MYO_EVENTOR_PAUS_MS=2000 -e MYO_EVENTOR_MAXFEL=5 \
+   myorienteering node tools/synka.mjs"
+```
+
+Pausen räknas från föregående anrops start, inte dess slut — en trög tjänst ska inte få
+dubbelt straff av att vi väntar lika länge till efter ett svar som redan tog fem sekunder.
+
+Brytaren räknar bara **5xx**. En 404 är ett svar om att något inte finns, inte ett tecken
+på att tjänsten mår dåligt, och ett lyckat anrop nollställer räknaren.
+
+**Efter ett avbrott hos Eventor: börja långsamt.** Tjänsten kan se frisk ut i en handfull
+mätningar och ändå falla under last — det hände 2026-08-25, där sex av sex anrop svarade
+på 0,09 s strax innan en synk gav 500 rakt igenom.
+
 ### Medlemsförteckningen (KRAV-26)
 
 Klubbvyn räknar den som betalar, och det vet bara klubbens eget medlemssystem. Exporten

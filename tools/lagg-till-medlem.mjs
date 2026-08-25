@@ -15,6 +15,14 @@ import { öppnaDb } from '../lib/db.js';
 import { skapaEventor } from '../lib/eventor.js';
 import { synkaProfil } from '../lib/synk.js';
 
+// Takten mot Eventor styrs ur miljön (KRAV-1). MYO_EVENTOR_PAUS_MS sätter minsta
+// tid mellan anrop, MYO_EVENTOR_MAXFEL hur många serverfel i rad som får passera
+// innan klienten ger upp. Noll betyder av.
+const takt = {
+  pausMs: Number(process.env.MYO_EVENTOR_PAUS_MS ?? 0) || 0,
+  maxFel: Number(process.env.MYO_EVENTOR_MAXFEL ?? 0) || 0,
+};
+
 const ORG = Number(process.env.EVENTOR_ORGANISATION ?? 361);
 const ÅR_BAKÅT = 5;
 
@@ -26,7 +34,7 @@ const flagga = (namn) => {
 const finns = (namn) => argv.includes(`--${namn}`);
 
 const db = öppnaDb(`${process.env.DATA_DIR ?? './data'}/myorienteering.db`);
-const eventor = skapaEventor({ nyckel: process.env.EVENTOR_API_KEY, db });
+const eventor = skapaEventor({ nyckel: process.env.EVENTOR_API_KEY, db, ...takt });
 
 const idag = new Date().toISOString().slice(0, 10);
 const från = `${new Date().getFullYear() - ÅR_BAKÅT}-${idag.slice(5)}`;
